@@ -42,7 +42,6 @@
   binder-label: "Run online",
   figure-placement: "none",
   site-url: none,
-  twinned-tables: none,
   wide-figures: none,
   appendix-from: none,
   downloads: (),
@@ -290,12 +289,11 @@
   set par.line(numbering: if linenumbers { n => text(font: sansFont, size: 7pt, fill: arkGrey, str(n)) })
 
   let wideLabels = arkLabelList(wide-figures)
-  let twinnedSpec = arkTwinnedSpec(twinned-tables)
   let appendixLabels = arkLabelList(appendix-from)
 
   show: arkFloats.with(figure-placement, wideLabels)
   // Last, so it reaches a twinned table before the rules above wrap it
-  show: arkTwinnedTables.with(twinnedSpec)
+  show: arkTwinnedTables
 
   set bibliography(title: [References], style: "chicago-author-date")
   show bibliography: (it) => {
@@ -315,12 +313,9 @@
     let wrong = ()
     let isFigure(el) = el.func() == figure
     for (option, labels, wanted, fits) in (
-      ("twinned_tables", twinnedSpec, "table", el => isFigure(el) and el.kind == "table"),
       ("wide_figures", wideLabels, "figure", isFigure),
       ("appendix_from", appendixLabels, "heading", el => el.func() == heading),
     ) {
-      // twinned_tables is auto for "all" and none when unset
-      if type(labels) != array { continue }
       for name in labels {
         let found = query(label(name))
         if found.len() == 0 {
@@ -340,12 +335,6 @@
         and query(label(appendixLabels.at(0))).any(el => el.func() == heading)
     ) {
       wrong.push("appendix_from names " + appendixLabels.at(0) + ", a heading nested inside another element, where no marker can be put in front of it")
-    }
-    // A hidden table whose twin never came is lost, and the next Typst table takes its number
-    let hidden = arkTwinsHidden.final().first()
-    let taken = arkTwinsTaken.final().first()
-    if hidden != taken {
-      wrong.push("twinned_tables hid " + str(hidden) + " tables against " + str(taken) + " Typst twins standing in for them: each hidden table needs its twin next, under the same caption")
     }
     // The join of an empty array is none, and assert does not accept none as a message
     if wrong.len() > 0 { assert(false, message: wrong.join("; ")) }

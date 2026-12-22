@@ -1,5 +1,5 @@
 #import "brand.typ": *
-#import "figures.typ": numberLabel
+#import "figures.typ": arkWalk, numberLabel
 
 // The kinds of amsthm's plain style that MyST supports; every other kind is upright
 #let italicKinds = ("theorem", "lemma", "proposition", "corollary", "conjecture", "criterion")
@@ -59,25 +59,7 @@
 #let arkMarkAppendix(labelName, body) = {
   if labelName == none { return body }
   let target = label(labelName)
-  let sequence = ([a] + [b]).func()
-  // An explicit stack: MyST's show rule before each figure nests the rest of the page one level
-  // deeper, and recursion that deep passes Typst's limit on nested calls
-  let stack = ((body, ()),)
-  let found = none
-  while stack.len() > 0 and found == none {
-    let (node, path) = stack.pop()
-    if node.func() == heading and node.at("label", default: none) == target {
-      found = (node, path)
-    } else if node.func() == sequence {
-      // Reversed, for reading order. Only nodes that can contain the heading are pushed, since
-      // Typst stops a while loop at 10,000 rounds.
-      for (i, kid) in node.children.enumerate().rev() {
-        if kid.func() in (heading, sequence) or kid.has("styles") { stack.push((kid, path + ((node, i),))) }
-      }
-    } else if node.has("child") and node.has("styles") {
-      stack.push((node.child, path + ((node, none),)))
-    }
-  }
+  let found = arkWalk(body, (heading,)).find(((node, _)) => node.at("label", default: none) == target)
   if found == none { return body }
   let (head, path) = found
   let out = [#metadata(none)#label("appendix")] + head

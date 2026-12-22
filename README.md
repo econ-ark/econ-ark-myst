@@ -11,7 +11,6 @@ exports:
   - format: typst
     template: https://github.com/econ-ark/econ-ark-myst.git
     output: exports/paper.pdf
-    kind: Working paper
 ```
 
 `examples/paper.md` uses most of the features below. MyST downloads the template once and never updates it, even with `--force`. Run `myst clean --templates -y` to get the current version.
@@ -28,7 +27,7 @@ exports:
 ```yaml
 # myst.yml, under project:
 date: 2026-09-16                  # the build date when unset
-subject: Working paper            # or REMARK; the `kind` option overrides it
+subject: Working paper            # or REMARK; an export block can set its own
 doi: 10.5281/zenodo.0000000       # doi, arxiv or zenodo adds "Cite as" to the margin
 arxiv: https://arxiv.org/abs/2609.00000
 zenodo: https://zenodo.org/records/0000000
@@ -96,34 +95,19 @@ These go in the export block.
 
 | Option | Description |
 |--------|-------------|
-| `kind` | Label in the margin, such as `Working paper` |
 | `linenumbers` | `true` numbers the lines of the main text |
 | `remark` | Name of the paper's REMARK on econ-ark.org, such as `LiqConstr` |
 | `binder_label` | Label over the `binder` link, in place of "Run online" |
 | `site_url` | Address of the project's site. Links to the project's other pages go there; otherwise they print as text, as references to labels on those pages always do |
 | `figure_placement` | `none` (the default) keeps figures and tables where they are written, `auto`, `top` or `bottom` floats them |
 | `wide_figures` | Labels of the figures and tables to widen over the margin rail, separated by commas |
-| `twinned_tables` | `all`, or the labels of tables that have a Typst twin; see "Tables that arrive twice" |
 | `appendix_from` | Label of the first appendix heading; see "Appendices" |
 
 ## Figures and tables
 
-To float a single figure or table, put `#placeNextFigure("top")` in a raw Typst block just before it; it takes the values of `figure_placement`. `#widenNextFigure()` widens one the same way:
+To float a single figure or table, put `#placeNextFigure("top")` in a raw Typst block just before it; it takes the values of `figure_placement`.
 
-```text
-:::{raw:typst}
-#widenNextFigure()
-:::
-
-:::{figure} three-panels.png
-:label: fig-panels
-:width: 100%
-
-Three panels in one row.
-:::
-```
-
-Widen a figure only from page two on, since page one's rail holds the logo and notes. Draw a plot at its printed width to keep its font sizes:
+Name a figure in `wide_figures` only from page two on, since page one's rail holds the logo and notes. Draw a plot at its printed width to keep its font sizes:
 
 | Width | Points | Inches |
 |-------|--------|--------|
@@ -149,7 +133,7 @@ Refer to it as {raw:typst}`@tbl-wide`; a plain `@tbl-wide` fails the build.
 
 ### Tables that arrive twice
 
-A generated fragment with both a LaTeX float and a Typst twin prints twice in the PDF. `twinned_tables` hides the LaTeX copy. `all` hides every table written in LaTeX or Markdown, so list labels when only some have a twin. Put the label on the LaTeX copy, and the twin after it with the same caption.
+A generated fragment with both a LaTeX float and a Typst twin prints the twin alone in the PDF. Give both the same caption, and the label to the LaTeX copy alone. Write the twin after it, at the top level or in `fullwidth`.
 
 ### Raw LaTeX tables
 

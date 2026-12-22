@@ -106,7 +106,7 @@
     license: [-terms(doc.license.content)-],
   [# endif #]
   ),
-  [-field("kind", options.kind or doc.subject)-]
+  [-field("kind", doc.subject)-]
   [# if parts.keypoints #]
   // as_list hands over one entry per point, whether the paper wrote a bullet list or a YAML list
   keypoints: list(
@@ -132,7 +132,6 @@
   [-field("figure-placement", options.figure_placement)-]
   [-field("remark", options.remark)-]
   [-field("site-url", options.site_url)-]
-  [-field("twinned-tables", options.twinned_tables)-]
   [-field("wide-figures", options.wide_figures)-]
   [-field("appendix-from", options.appendix_from)-]
   [# if doc.downloads #]

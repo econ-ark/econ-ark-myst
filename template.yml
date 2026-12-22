@@ -80,9 +80,6 @@ doc:
   - id: editors
     description: Editors, listed in the margin under the reviewers
 options:
-  - id: kind
-    type: string
-    description: Label shown above the date in the margin, overriding the subject field
   - id: linenumbers
     type: boolean
     description: Number the lines of the main text, for review drafts
@@ -114,11 +111,6 @@ options:
     description: >
       Label of the heading the appendices start at. The back matter and the references print
       before it, and letters number the headings from there on.
-  - id: twinned_tables
-    type: string
-    description: >
-      Tables whose Typst twin is the copy to print: "all", or their labels, separated by commas or
-      spaces.
   - id: site_url
     type: string
     description: >

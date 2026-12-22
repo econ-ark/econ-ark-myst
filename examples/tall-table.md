@@ -8,6 +8,7 @@ exports:
     format: typst
     template: ..
     output: _build/exports/tall-table.pdf
+    wide_figures: fig-wide, tbl-wide
 ---
 
 # Section
@@ -61,19 +62,11 @@ exports:
 
 Text after the table.
 
-:::{raw:typst}
-#widenNextFigure()
-:::
-
 :::{figure} ../brand/logo.png
 :label: fig-wide
 :width: 100%
 
 Widecaption spans the rail.
-:::
-
-:::{raw:typst}
-#widenNextFigure()
 :::
 
 :::{table} Widetablecaption spans the rail.

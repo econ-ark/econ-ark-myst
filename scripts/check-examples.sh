@@ -631,13 +631,13 @@ check_served_assets() { # SITE
       bad "$sheet asks for $url, which 404s under a base path"
     elif [ ! -f "$(dirname "$sheet")/${url%%[?#]*}" ]; then
       bad "$sheet asks for $url, which the site does not serve"
-    elif [[ $url == *FiraSans-*.woff2 ]]; then
+    elif [[ $url == *EconARKSans-*.woff2 ]]; then
       faces=$((faces + 1))
     fi
   done < <(find "$1" \( -name myst-theme.css -o -path '*/fonts/*.css' \) -exec perl -ne '
     s/url\("data:[^"]*"\)|url\(data:[^)]*\)//g;
     while (/url\((["\x27]?)([^"\x27)]+)\1\)/g) { print "$ARGV\t$2\n" unless $2 =~ /^(https?:|#|%23)/; }' {} +)
-  [ "$faces" -ge 4 ] || bad "the sheet names $faces Fira Sans faces the site serves, not 4"
+  [ "$faces" -ge 4 ] || bad "the sheet names $faces Econ-ARK Sans faces the site serves, not 4"
   # Each font license requires its text with the font
   for name in FiraMath-Regular.woff2 temml.css LICENSE-{Fira,FiraMath,Temml}.txt; do
     [ -s "$1/fonts/$name" ] || bad "the site does not serve fonts/$name"
@@ -844,6 +844,10 @@ fixture() { # NAME FRONT ["FILE|option: value|..."...]
   } >"$W/$name.md"
 }
 
+check_converged() { # LOG
+  if grep -qF 'did not converge' "$1"; then bad "a fixture did not converge"; else ok "every fixture converges"; fi
+}
+
 build_fixtures() {
   put myst.yml 'version: 1' 'project:' '  title: Fixtures'
   (cd "$W" && myst build ./*.md --typst) >"$W/log" 2>&1
@@ -852,8 +856,8 @@ build_fixtures() {
 table() { # CAPTION LABEL CELL
   printf ':::{table} %s\n:label: %s\n\n| Case | A description of the case | Value |\n| ---- | ---- | ----- |\n| %s | The case | 1 |\n:::\n\n' "$@"
 }
-raw_table() { # CAPTION CELL
-  printf ':::{raw:typst}\n#figure(table(columns: 2, [Case], [Value], [%s], [1]), caption: [%s], kind: table)\n:::\n\n' "$2" "$1"
+raw_table() { # CAPTION CELL [fullwidth]
+  printf ':::{raw:typst}\n#%s[#figure(table(columns: 2, [Case], [Value], [%s], [1]), caption: [%s], kind: table)]\n:::\n\n' "${3:-}" "$2" "$1"
 }
 
 EPIGRAPH='Quotetext is what the epigraph says, at a length that runs well past one line of its narrow'
@@ -873,16 +877,21 @@ PAGE
 
   # A generated table arrives as the float MyST parses and as its Typst twin
   pair=$(table 'The first table' tbl-one parsedone; raw_table 'The first table' twinone
-    table 'The second table' tbl-two parsedtwo; raw_table 'The second table' twintwo)
+    table 'The second table' tbl-two parsedtwo; raw_table 'The second table' twintwo fullwidth)
   { echo "$pair"; echo; raw_table 'A table of its own' ownrow; table 'The third table' tbl-three plainthree
     echo 'References: [](#tbl-one), [](#tbl-two), [](#tbl-three).'; } |
-    fixture mixed '' 'mixed.pdf|twinned_tables: tbl-one, tbl-two' mixed-off.pdf
-  { echo "$pair"; printf '\nReferences: [](#tbl-one), [](#tbl-two).\n'; } | fixture pairs '' 'pairs.pdf|twinned_tables: all'
+    fixture mixed '' mixed.pdf
   # Captions that open alike, as those of a panel A and a panel B do
   { table 'Estimated coefficients from the baseline specification, by province' tbl-one parsedone
     raw_table 'Estimated coefficients from the baseline specification, by year' strayrow; } |
-    fixture notwin '' 'notwin.pdf|twinned_tables: tbl-one'
-  table 'The only table' tbl-alone alonecell | fixture unmatched '' 'unmatched.pdf|twinned_tables: all'
+    fixture notwin '' notwin.pdf
+
+  # Enough pairs to exhaust Typst's five layout passes when one of them goes to finding the twins
+  { for i in $(seq 14); do
+    table "Pair $i" "tbl-pair-$i" "parsed$i"
+    raw_table "Pair $i" "twin$i" fullwidth
+    printf 'A line on [](#tbl-pair-%s).\n\n' "$i"
+  done; } | fixture many '' many.pdf
 
   # The citation prints a bibliography at the foot of page one, and the parts wrap, so a style
   # that leaks from the appendix marker moves a line
@@ -964,11 +973,10 @@ run_fixtures() {
     'Table 3 The third table' 'References: Table 1, Table 2, Table 3.'
   check_no_text "$W/mixed.pdf" parsedone parsedtwo
   check_link "$W/mixed.pdf" 'Table 1' mixed.html#1
-  check_pdf "$W/mixed-off.pdf" parsedone twinone parsedtwo twintwo
-  check_pdf "$W/pairs.pdf" twinone twintwo 'Table 1 The first table' 'Table 2 The second table' 'References: Table 1, Table 2.'
-  check_no_text "$W/pairs.pdf" parsedone parsedtwo
-  check_refused "$W/unmatched.pdf" "$W/log" 'twinned_tables hid 1 tables against 0'
-  check_refused "$W/notwin.pdf" "$W/log" 'twinned_tables hid 1 tables against 0'
+  check_pdf "$W/notwin.pdf" parsedone strayrow
+  check_pdf "$W/many.pdf" 'Table 14 Pair 14' twin14 'A line on Table 14.'
+  check_no_text "$W/many.pdf" parsed1 parsed14
+  check_converged "$W/log"
   check_refused "$W/unknown.pdf" "$W/log" 'wide_figures names fig-nowhere'
   check_refused "$W/nested.pdf" "$W/log" 'app-nested, a heading nested inside another element'
 
@@ -1264,6 +1272,10 @@ seed_render() {
 
 seed_builds() {
   local out
+  put log 'warning: document did not converge within five attempts'
+  caught 'did not converge' 'a layout that never settles is caught' check_converged "$W/log"
+  put log 'Built many.md in 412 ms.'
+  passes 'a log without the warning passes' check_converged "$W/log"
   put log 'warning: unknown variable' '  ┌─ econ-ark.typ:12:3' 'warning: no whitespace' '  ┌─ @preview/scienceicons:0.1.0/index.typ:2:20'
   caught 'econ-ark.typ:12:3' 'a build warning about this template is caught' check_log "$W/log"
   put log 'warning: no whitespace' '  ┌─ @preview/scienceicons:0.1.0/index.typ:2:20' '📖 Built econ-ark.md in 412 ms.'
@@ -1338,7 +1350,7 @@ seed_sources() {
   put site.yml 'site:' '  template: book-theme'
   caught 'README shows' 'a README documenting a key the config lacks is caught' check_documented_config "$README" "$W/site.yml"
   caught 'no site block' 'a README with no site block is caught' check_documented_config /dev/null "$W/site.yml"
-  put template.yml 'options:' '  - id: kind' '  - id: told_to_nobody'
+  put template.yml 'options:' '  - id: remark' '  - id: told_to_nobody'
   passes 'the template options and the README table agree' check_documented_options "$README" "$ROOT/template.yml"
   caught 'told_to_nobody' 'an option with no row in the README is caught' check_documented_options "$README" "$W/template.yml"
   caught 'linenumbers' 'a row for an option the template dropped is caught' check_documented_options "$README" "$W/template.yml"
@@ -1387,13 +1399,13 @@ sheet() { put myst-theme.css "$@"; }
 # Checks of the served sheet, each seed written over the one before
 seed_sheets() {
   local face faces name label='h2#summary::before{content:"Summary";font-size:'
-  faces=$(for face in Regular Italic Medium Bold; do echo "@font-face{src:url(\"fonts/FiraSans-$face.woff2\")}"; done)
+  faces=$(for face in Regular Italic Medium Bold; do echo "@font-face{src:url(\"fonts/EconARKSans-$face.woff2\")}"; done)
   : >"$W/myst-theme.css"
-  caught 'names 0 Fira Sans' 'a site serving no faces is caught' check_served_assets "$W"
+  caught 'names 0 Econ-ARK Sans' 'a site serving no faces is caught' check_served_assets "$W"
   caught 'reads no token' 'a site serving an empty sheet is caught' check_tokens_defined "$W"
   sheet "$faces" '@import url("fonts/temml.css");' '.i{background:url("data:image/png;base64,iVBOR/w0KGgo=")}'
   caught 'does not serve' 'a sheet asking for a file the site lacks is caught' check_served_assets "$W"
-  for name in FiraSans-{Regular,Italic,Medium,Bold}.woff2 FiraMath-Regular.woff2 temml.css LICENSE-{Fira,FiraMath,Temml}.txt; do put "fonts/$name" x; done
+  for name in EconARKSans-{Regular,Italic,Medium,Bold}.woff2 FiraMath-Regular.woff2 temml.css LICENSE-{Fira,FiraMath,Temml}.txt; do put "fonts/$name" x; done
   passes 'a sheet whose files are all served passes, data URI and all' check_served_assets "$W"
   for name in FiraMath-Regular.woff2 LICENSE-{Fira,FiraMath,Temml}.txt; do
     rm "$W/fonts/$name"

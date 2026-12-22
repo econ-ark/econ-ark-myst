@@ -32,10 +32,9 @@
   show figure: it => if it.placement == none and it.kind in ("figure", "table", "code", image, table, raw) {
     context {
       let figureLabel = it.at("label", default: none)
-      let named = figureLabel != none and wide-figures.contains(str(figureLabel))
-      let wide = (nextFigureWide.get() or named) and figureDepth.get() == 0
+      let wide = figureLabel != none and wide-figures.contains(str(figureLabel)) and figureDepth.get() == 0
       // arkTablex reads this state as it lays out its columns
-      if named and wide { nextFigureWide.update(true) }
+      if wide { figureWide.update(true) }
       let columnWidth = textColumn() * (if wide { wideWidth } else { 100% })
       let height = measure(block(width: columnWidth, it)).height
       let fits = height <= textHeight() - 3em.to-absolute()
@@ -60,7 +59,7 @@
         place(end, float: true, clearance: figureSpacing, whole)
       }
       nextFigurePlacement.update(none)
-      nextFigureWide.update(false)
+      figureWide.update(false)
     }
   } else { it }
   set figure(placement: none)
