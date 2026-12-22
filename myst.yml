@@ -1,9 +1,8 @@
 version: 1
 project:
   github: https://github.com/econ-ark/econ-ark-myst
-  # article-theme draws its header from the project, so a doi or a date written in the paper
-  # reaches the export alone. MyST hands each field below down to the paper, leaving one copy to
-  # edit; subtitle it does not hand down, so the paper carries its own, as it does for downloads.
+  # article-theme reads its header from the project alone. MyST hands these fields down to the
+  # paper, except subtitle and downloads, which the paper repeats.
   subtitle: An example of the Econ-ARK MyST template
   date: 2026-09-16
   subject: Working paper
@@ -40,28 +39,21 @@ project:
           name: Computational Economics Grant
   bibliography:
     - examples/main.bib
-  # fira-math re-renders equations as MathML Core, which is what lets theme.css set them in Fira
-  # Math; part-wrapper gives the parts with no backmatter slot a class theme.css can label
   plugins:
     - plugins/fira-math.mjs
     - plugins/part-wrapper.mjs
   # theme.css asks for these by relative path, and MyST copies them beside it
   static_files:
     - fonts
-    # theme.css paints the landing hero with url("/banner.svg"). A static file is served at its
-    # basename whatever directory it is listed from, so this reaches the site root as /banner.svg.
-    # A consumer that uses .ark-hero has to list its own copy here too.
+    # Served at the site root as /banner.svg, the path theme.css gives the landing hero. A
+    # consumer that uses .ark-hero lists its own copy.
     - brand/banner.svg
-  # article-theme reads its downloads panel from the project, not from the paper's own
-  # frontmatter, so a paper that lists downloads still needs them named here to reach the site
   downloads:
     - file: examples/exports/paper.pdf
       title: Latest PDF
     - file: examples/paper.bib
       title: BibTeX
-  # book-theme prints its own "Made with MyST" lockup in the sidebar unless a site supplies this
-  # part, and no option hides it. article-theme reads no parts, so this reaches a page only in the
-  # book-theme build the deploy and the checks make from this file. README, "The site".
+  # Replaces book-theme's "Made with MyST" lockup. README, "The site".
   parts:
     primary_sidebar_footer: brand/powered-by.md
   # Without a table of contents MyST would take the README for a page of the site
@@ -69,8 +61,7 @@ project:
     - file: examples/paper.md
     - file: examples/tall-table.md
     - file: examples/minimal.md
-    # No exports, so the Typst build skips it. It carries the directives that have no Typst
-    # conversion, which the site styles and a PDF drops.
+    # Not exported: its directives do not convert to Typst
     - file: examples/site-only.md
   authors:
     - name: Jane Economist
@@ -95,9 +86,6 @@ site:
   # includes jupyter-book/myst-theme#1030.
   template: https://github.com/myst-templates/article-theme/archive/4acce1eba558b301c2aadca99a7804aa6e294e1e.zip
   options:
-    # The logo is the wordmark, so logo_text would print the name a second time beside it, and
-    # logo_url would send the one link in the header off the site. Unset, it reaches this site's
-    # own home page under whatever prefix the site is served from.
     logo: brand/logo.png
     logo_dark: brand/logo-dark.png
     logo_alt: Econ-ARK

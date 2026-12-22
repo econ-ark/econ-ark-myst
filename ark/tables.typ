@@ -1,9 +1,8 @@
-// Booktabs styling for the tables MyST writes with tablex.
 #import "brand.typ": *
 #import "figures.typ": arkLabelList, nextFigureWide
 
-// Styles for the tables MyST writes with tablex: a bold header between two rules, with horizontal rules only.
-// Cells are set ragged and unhyphenated, since a justified narrow cell stretches and splits its words.
+// Booktabs styles for the tables MyST writes with tablex: a bold header, horizontal rules only.
+// Cells are ragged and unhyphenated, since a justified narrow cell stretches and splits its words.
 #let tableCells(size) = cell => {
   let body = {
     set par(justify: false)
@@ -12,18 +11,15 @@
   }
   (..cell, content: if cell.y == 0 { strong(body) } else { body })
 }
-// Booktabs rules: heavier at the top and bottom of the table, lighter under the header.
-// Only arkTablex knows the row count, so a style used on its own draws just the top and header rules.
+// Only arkTablex knows the row count; a style on its own draws just the top and header rules
 #let tableRules(header-rows: 1, rows: none) = line => {
-  line.stroke = if line.y == 0 or line.y == rows { arkGrey + 0.75pt } else if header-rows > 0 and line.y == header-rows { arkGrey + 0.5pt } else { 0pt }
+  line.stroke = if line.y == 0 or line.y == rows { arkGrey + 0.75pt } else if line.y == header-rows { arkGrey + 0.5pt } else { 0pt }
   line
 }
 #let arkTableStyle = (map-cells: tableCells(9pt), auto-vlines: false, map-hlines: tableRules())
 #let smallTableStyle = (map-cells: tableCells(7pt), auto-vlines: false, map-hlines: tableRules())
 
-// A table written as a code-generated fragment reaches a Typst export twice. MyST parses the
-// fragment's LaTeX float, which carries the label the page cites, and the fragment's Typst twin is
-// the copy that prints. twinned_tables is "all", or the labels of the copies that have a twin.
+// Twinned tables: README, "Tables that arrive twice"
 #let arkTwinnedSpec(value) = if value == none {
   none
 } else if value.trim() == "all" {
@@ -32,21 +28,17 @@
   arkLabelList(value)
 }
 
-// One step per parsed copy hidden and one per twin that took its place, so the template can ask at
-// the end whether every table it hid was replaced by the twin meant to stand for it.
 #let arkTwinsHidden = counter("ark-twins-hidden")
 #let arkTwinsTaken = counter("ark-twins-taken")
 
-// The words a caption carries, flattened, which is how a twin is told from any other Typst table:
-// the fragment writes one caption into its LaTeX float and the same one into its twin.
+// A caption's words, flattened
 #let arkCaptionText(body) = {
   if body == none {
     ""
   } else if type(body) == str {
     body
   } else if body.func() == [ ].func() {
-    // The walk below reads text, children and body, and the space between two children has none
-    // of them, so a caption holding any markup would flatten with its words run together
+    // A space has none of the fields read below, and without this the words run together
     " "
   } else {
     let parts = body.fields()
@@ -57,41 +49,33 @@
     } else if "body" in parts {
       arkCaptionText(parts.body)
     } else {
-      // A reference or a citation keeps what it points at in a field of its own, and dropping it
-      // would leave two captions alike but for which work they cite reading as one caption
+      // Tells apart two captions that differ only in the work they cite
       repr(body)
     }
   }
 }
 
-// The whole caption, which is what pairs the two copies of one table: a generator writes it into
-// both halves word for word, where two tables on a page can share any opening a prefix would read
+// The whole caption, since two tables on a page can share any opening
 #let arkCaptionKey(caption) = {
   if caption == none { return "" }
   arkCaptionText(caption.body).replace(regex("\\s+"), " ").trim()
 }
 
 #let arkTwinnedTables(twinned, doc) = if twinned == none { doc } else {
-  // A parsed copy leaves its caption here as it is hidden, and the Typst table that comes next
-  // takes its place only by carrying the same caption, which is what the fragment writes twice.
   let expectingTwin = state("ark-expecting-twin", none)
   show figure: it => {
     let tableLabel = it.at("label", default: none)
     if it.kind == table {
-      // Most tables have no twin waiting, and that settles the comparison on its own: a caption
-      // key is a string, so it never equals none. Asking first keeps arkCaptionKey's walk off
-      // every plain table in the document.
       context {
+        // Cleared at any Typst table: the twin comes next or never
         let expecting = expectingTwin.get()
+        expectingTwin.update(none)
+        // The test for none skips the caption walk on a plain table
         if expecting == none or expecting != arkCaptionKey(it.caption) {
-          // The twin the fragment writes comes next or never, so an expectation this table does
-          // not answer is spent here, and cannot reach a table further down the page
-          expectingTwin.update(none)
           it
         } else {
-          // The twin, given the kind MyST's own tables carry. The label stays with the parsed
-          // copy, which is how the branch below tells the two apart on the way back through.
-          expectingTwin.update(none)
+          // The kind MyST's own tables have. Its label stays on the parsed copy, and the branch
+          // below tells the two apart by it.
           arkTwinsTaken.step()
           figure(
             it.body,

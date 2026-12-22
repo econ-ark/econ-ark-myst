@@ -1,17 +1,8 @@
-// Admonitions, theorem-like blocks and appendix numbering: the three things MyST hands the
-// template as boxes, set here the way economics papers set them instead.
 #import "brand.typ": *
 #import "figures.typ": numberLabel
 
-// Theorem-like blocks from MyST prf: directives, set in flow the way economics papers set them.
-// Replaces MyST's own proof(), which floats each block to the top of the page inside a tinted box.
-
-// amsthm's plain style, which italicises its statement, less the kinds MyST has no directive for.
-// Its definition and remark styles both set upright, which is what every other kind gets here.
+// The kinds of amsthm's plain style that MyST supports; every other kind is upright
 #let italicKinds = ("theorem", "lemma", "proposition", "corollary", "conjecture", "criterion")
-
-// Admonitions, which MyST otherwise draws as a filled box in a colour outside the palette.
-// A rule in the palette carries them instead, with the label in the same colour.
 
 #let arkAdmonition(body, heading: none, color: arkBlue) = block(
   width: 100%,
@@ -28,9 +19,7 @@
   },
 )
 
-// Which curve each of MyST's ten admonition kinds takes. Blue for the neutral ones, green for
-// the helpful, orange for the wary and pink for the severe. The palette belongs beside the
-// palette; template.typ only renames these to the bindings MyST looks up.
+// Blue for the neutral kinds, green for the helpful, orange for the wary and pink for the severe
 #let arkAdmonitions = (
   note: arkAdmonition.with(heading: [Note], color: arkBlue),
   important: arkAdmonition.with(heading: [Important], color: arkBlue),
@@ -44,14 +33,14 @@
   error: arkAdmonition.with(heading: [Error], color: arkCurves.at(1)),
 )
 
-// color and float take the arguments MyST's own proof() accepts and ignore them: a theorem here is
-// set in the flow of the text, never in a coloured box and never floated.
+// Replaces MyST's proof(), which floats a tinted box to the top of the page. color and float are
+// that function's arguments, accepted and ignored.
 #let arkProof(body, heading: [], kind: "proof", supplement: "Proof", labelName: none, color: none, float: false) = {
   let note = if heading != [] { [ (#heading)] }
   if kind == "proof" {
     block(above: 1em, below: 1.2em, width: 100%, {
       set par(first-line-indent: 0pt)
-      // The fixed gap keeps the square off the last word when the line is full
+      // The fixed gap separates the square from the last word when the line is full
       [#emph(supplement)#note. #body#h(0.8em)#h(1fr)$square$]
     })
     return
@@ -65,15 +54,14 @@
     #figure(kind: kind, supplement: supplement, numbering: "1", outlined: false, statement)#if labelName != none { label(labelName) }]
 }
 
-// Puts an <appendix> marker into the body as a sibling in front of the heading carrying labelName,
-// where a page writing it by hand has it, so the back matter breaks across pages the same way.
+// Puts an <appendix> marker in front of the heading labeled labelName. As its sibling, it lets the
+// back matter break across pages as at a written marker.
 #let arkMarkAppendix(labelName, body) = {
   if labelName == none { return body }
   let target = label(labelName)
   let sequence = ([a] + [b]).func()
-  // MyST writes a show rule before every figure, and each one wraps the rest of the page in a
-  // styled element, so the heading sits one level deeper per figure. The walk keeps its own stack
-  // because recursion that deep runs into Typst's limit on nested calls.
+  // An explicit stack: MyST's show rule before each figure nests the rest of the page one level
+  // deeper, and recursion that deep passes Typst's limit on nested calls
   let stack = ((body, ()),)
   let found = none
   while stack.len() > 0 and found == none {
@@ -81,9 +69,8 @@
     if node.func() == heading and node.at("label", default: none) == target {
       found = (node, path)
     } else if node.func() == sequence {
-      // Pushed last to first, so the page is searched in reading order. Only nodes that can hold
-      // the heading go on: Typst stops a while loop at 10,000 rounds, which the text and math of a
-      // long paper pass.
+      // Reversed, for reading order. Only nodes that can contain the heading are pushed, since
+      // Typst stops a while loop at 10,000 rounds.
       for (i, kid) in node.children.enumerate().rev() {
         if kid.func() in (heading, sequence) or kid.has("styles") { stack.push((kid, path + ((node, i),))) }
       }
@@ -94,7 +81,7 @@
   if found == none { return body }
   let (head, path) = found
   let out = [#metadata(none)#label("appendix")] + head
-  // Rebuilt from the heading outward, each styled level with the styles it carried
+  // Rebuilt from the heading outward, each styled level with its styles
   for (container, i) in path.rev() {
     out = if i == none {
       container.func()(out, container.styles)
@@ -106,9 +93,8 @@
   out
 }
 
-// Appendix number of the heading at loc, such as "A" or "B.2", or none where the appendices have
-// not started. Counted from the <appendix> marker, so the author need not reset the heading
-// counter; call inside context.
+// "A" or "B.2" for the heading at loc, counted from the <appendix> marker, or none before it; call
+// inside context
 #let appendixNumber(loc) = {
   let markers = query(selector(<appendix>).before(loc))
   let base = if markers.len() > 0 { counter(heading).at(markers.last().location()).at(0, default: 0) }
@@ -118,3 +104,6 @@
   if first < 1 { return none }
   (numbering("A", first), ..nums.slice(1).map(str)).join(".")
 }
+
+// The same for the target of a reference, or none unless that is a numbered heading
+#let appendixOf(el) = if el != none and el.func() == heading and el.numbering != none { appendixNumber(el.location()) }

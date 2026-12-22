@@ -1,26 +1,15 @@
-// Figure captions, the nesting depth floats are decided on, and the per-figure placement and
-// width a raw Typst block sets just before a MyST figure.
 #import "brand.typ": *
 #import "layout.typ": *
 
-// Labels as a template option can carry them, since MyST options take a string and never a list:
-// separated by commas or spaces, and written with or without the # a cross-reference uses.
+// Labels from an option, which MyST passes as a string and never a list: separated by commas or
+// spaces, with or without the # a cross-reference uses
 #let arkLabelList(value) = if value == none {
   ()
 } else {
   value.split(regex("[,\\s]+")).map(part => part.trim("#")).filter(part => part != "")
 }
 
-// The "Figure 1" or "Proposition 2" a caption and a theorem head both open with.
 #let numberLabel(it) = arkLabel[#it.supplement #it.counter.display(it.numbering)]
-
-// Wraps MyST's subpar.grid so a subfigure's (a) label matches the caption above it. ark/subpar.typ
-// binds it; that file exists because the binding must be a module.
-#let arkSubparGrid(base) = base.grid.with(show-sub-caption: (num, it) => {
-  arkLabel(num)
-  h(0.4em)
-  it.body
-})
 
 #let leftCaption(it) = context {
   set text(font: sansFont, size: 8.5pt)
@@ -33,18 +22,16 @@
   it.body
 }
 
-// Counts the figures and fullwidth wrappers enclosing a point, so figure_placement floats only outermost figures
+// Figures and fullwidth wrappers enclosing a point: figure_placement floats only outermost figures
 #let figureDepth = state("ark-figure-depth", 0)
 #let nested(it) = { figureDepth.update(d => d + 1); it; figureDepth.update(d => d - 1) }
 
-// Placement for the next figure only, like LaTeX's [t], [b] and [h]: "top", "bottom", "auto" or "none".
-// Write it in a raw Typst block just before a MyST figure, which has no placement setting of its own.
+// Placement and width for the next figure only, set in a raw Typst block just before it
 #let nextFigurePlacement = state("ark-next-figure-placement", none)
 #let placeNextFigure(placement) = {
   assert(placement in ("top", "bottom", "auto", "none"), message: "placeNextFigure takes \"top\", \"bottom\", \"auto\" or \"none\"")
   nextFigurePlacement.update(placement)
 }
-// Widen the next figure over the margin rail, as fullwidth does for a figure written in raw Typst
 #let nextFigureWide = state("ark-next-figure-wide", false)
 #let widenNextFigure() = nextFigureWide.update(true)
 

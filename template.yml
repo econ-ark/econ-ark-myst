@@ -6,8 +6,7 @@ template: template.typ
 files:
   - template.typ
   - econ-ark.typ
-  # MyST copies a listed file into the build directory with its prefix intact, so every path here
-  # resolves in the build exactly as it is written in the file that imports it.
+  # MyST copies each file into the build directory under the path given here
   - ark/subpar.typ
   - ark/brand.typ
   - ark/layout.typ
@@ -97,9 +96,8 @@ options:
       - bottom
     default: none
     description: >
-      none keeps each figure and table where it is written. auto, top and bottom float those that fit a page
-      to that end of a page, so the text fills the space they would leave. A table taller than a page stays
-      in the text. placeNextFigure in a raw Typst block sets one figure's placement.
+      none prints each figure and table where it is written; auto, top and bottom float those that
+      fit a page. placeNextFigure in a raw Typst block sets one figure's placement.
   - id: remark
     type: string
     description: Name of the paper's REMARK on econ-ark.org, such as "LiqConstr", linked in the materials block
@@ -110,30 +108,22 @@ options:
     type: string
     description: >
       Labels of the figures and tables that span the margin rail as well as the text column,
-      separated by commas or spaces. A figure or table named here needs no widenNextFigure call
-      before it, and a table named here shares the wider measure between its columns as it does
-      under that call.
+      separated by commas or spaces.
   - id: appendix_from
     type: string
     description: >
-      Label of the heading the appendices start at, written in the page as (label)= before the
-      heading. The back matter and the references print before it and every heading from there on
-      is lettered, which is what an <appendix> marker in a raw Typst block does.
+      Label of the heading the appendices start at. The back matter and the references print
+      before it, and letters number the headings from there on.
   - id: twinned_tables
     type: string
     description: >
-      Tables whose Typst twin is the copy to print, for a table written as a fragment that carries
-      both a LaTeX float MyST parses and a Typst twin. Write "all" when every parsed table has a
-      twin, or the labels of the ones that do, separated by commas or spaces. The parsed copy is
-      hidden rather than dropped, so a cross-reference to it still resolves, and the twin takes its
-      number so one sequence numbers every table.
+      Tables whose Typst twin is the copy to print: "all", or their labels, separated by commas or
+      spaces.
   - id: site_url
     type: string
     description: >
-      Where the MyST site is served, such as "https://econ-ark.org". A page exported on its own
-      links the project's other pages by path, which no PDF can follow: set this and each such link
-      goes to the site, leave it unset and each prints as its text. A reference to a label on
-      another page prints as its text either way, since MyST does not say which page holds it.
+      Where the MyST site is served, such as "https://econ-ark.org". Links to the project's other
+      pages go there, or print as text when this is unset.
 parts:
   - id: abstract
     description: >
@@ -150,7 +140,7 @@ parts:
     as_list: true
     max_words: 25
   - id: dedication
-    description: Dedication, centred on its own after the front matter and before the first heading.
+    description: Dedication, centered on its own after the front matter and before the first heading.
     max_words: 50
   - id: epigraph
     description: >
@@ -166,8 +156,7 @@ parts:
       Declarations, shown unnumbered at the head of the back matter, before the acknowledgments.
       One block for competing interests, generative AI use and anything else a working paper has
       to state; a journal submission uses that journal's own template.
-  # The two parts below come from the Elsevier template (elsarticle-myst) and hold raw LaTeX. They
-  # are listed so a paper written for both exports neither into this PDF's body. README, Parts.
+  # Elsevier's parts, listed so a paper for both templates prints neither here. README, Parts.
   - id: graphical_abstract
     description: Elsevier's raw LaTeX graphical abstract, not shown.
   - id: biography
