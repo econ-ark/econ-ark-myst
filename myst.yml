@@ -90,7 +90,10 @@ project:
         - id: econ-ark
           name: Econ-ARK
 site:
-  template: article-theme
+  # This is article-theme 1.4.1. The name "article-theme" resolves to 2.1.1, which cannot build a
+  # static site: its renderer stops at "/objects.inv: 404". Go back to the name once a release
+  # includes jupyter-book/myst-theme#1030.
+  template: https://github.com/myst-templates/article-theme/archive/4acce1eba558b301c2aadca99a7804aa6e294e1e.zip
   options:
     # The logo is the wordmark, so logo_text would print the name a second time beside it, and
     # logo_url would send the one link in the header off the site. Unset, it reaches this site's

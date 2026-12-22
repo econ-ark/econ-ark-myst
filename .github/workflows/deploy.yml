@@ -30,7 +30,7 @@ jobs:
 
       - name: Install mystmd
         run: |
-          npm install -g mystmd@1.11.0
+          npm install -g mystmd@1.15.0
           npm install
 
       # theme.css asks for faces that are not in the repository, so the deploy makes them
@@ -58,7 +58,8 @@ jobs:
           tar -c --exclude=_build --exclude=.git --exclude=./node_modules --exclude=./pages . |
             tar -x -C "$other"
           ln -s "$PWD/node_modules" "$other/node_modules"
-          sed -i 's/template: article-theme/template: book-theme/' "$other/myst.yml"
+          sed -i -E 's/^(  template:).*/\1 book-theme/' "$other/myst.yml"
+          grep -qx '  template: book-theme' "$other/myst.yml"
           (cd "$other" && BASE_URL=$REPO/book myst build --html)
           cp -r "$other/_build/html" pages/book
 

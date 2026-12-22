@@ -4,9 +4,9 @@
 it misses is below, each one found by hand after the suite was green. This file records them so the
 next person reads them as known. They also mark where a check would only look like coverage.
 
-## The theme version, which nothing pins and no check can read
+## The version of book-theme
 
-`myst.yml` names `book-theme`, never a version, so `myst build` fetches whatever the registry serves
+`landing/myst.yml` names `book-theme` without a version. `myst build` fetches the current release
 and caches it under `_build/templates/`. A cache filled on one day and never cleared keeps serving
 that release. On 2026-09-21 this repository built on `@myst-theme/book` 1.4.1 while DemARK, whose
 cache dated from the 19th, built on 1.3.1, and the two releases paint chrome differently: 1.3.1
@@ -17,7 +17,7 @@ in a consumer, from the same stylesheet and the same commit.
 `theme.css` now covers both, repainting the four 1.3 surfaces from `--ark-paper` at the alphas that
 release chose. `check_white_chrome` reads the built pages for a `bg-white` utility on a `myst-`
 element and fails when `theme.css` names none of them; on 1.4 it finds nothing and passes on that
-stated ground, which is coverage conditional on the release the cache holds. Clearing
+stated ground, which is coverage conditional on the cached release. Clearing
 `_build/templates/` is what moves a site forward. Nothing reports that a site is behind.
 
 ## Hover, and anything resolved through CSS nesting
@@ -37,7 +37,7 @@ The hero's outline button needed the same treatment for the opposite reason. Its
 (0,4,1) against the theme's nested hover at (0,2,2). Here the theme's hover is what loses, leaving
 the button to answer a pointer with nothing. Its hover now nests inside that rule.
 
-The suite never computes nested specificity. A static checker could parse the built `app-*.css`,
+The suite never computes nested specificity. A static checker could parse the built `root-*.css`,
 take `spec(&) = max(spec(s))` over the parent list, and fail when `theme.css` sets the same
 property on an overlapping selector at lower specificity. That would have caught this one. Nobody has
 written it. It would also have missed the next one.

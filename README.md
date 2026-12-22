@@ -148,7 +148,7 @@ difference, so the file a consumer reads cannot drift from the stylesheet the PD
 | `volume`, `issue`, `last_page` | Added to the "Cite as" entry. The volume and issue also follow the venue in the footer, as in "Econ-ARK Working Papers 1 (3)" | The site reads `volume.title` where the PDF reads `volume.number`, so write both; a volume given only as a number leaves "Volume" standing in the header with nothing after it |
 | `license` | Margin, with a Creative Commons badge and a copyright line. With `license: {content: CC-BY-4.0, code: MIT}`, the code license shows under the code link in the materials block | Omitted |
 | `copyright` | Replaces the author names in the margin's copyright line. Text that already carries "©" or starts with "Copyright" is printed as written | "Copyright © year" and the authors' family names |
-| `funding` | Each statement, then each award as "name (id)", in the margin rail under the correspondence. Write `funding` as a list, because mystmd, through 1.11.0, stops with `funding?.forEach is not a function` on a single funding object | Omitted |
+| `funding` | Each statement, then each award as "name (id)", in the margin rail under the correspondence. Write `funding` as a list, because mystmd, through 1.15.0, stops with `funding?.forEach is not a function` on a single funding object | Omitted |
 | `numbering` | `headings: false` removes the section numbers, including the appendix letters. That is the only key of the object the PDF reads: the `figure`, `table` and `equation` sub-keys, and per-level `heading_2` and below, reach a MyST site and leave the PDF numbering it in the template's own scheme | Sections are numbered |
 | `binder`, `github`, `downloads`, `source` | Materials block under the abstract, described below | With none of these and no `remark` option, the four-colour rule alone ends the front matter |
 | `reviewers`, `editors` | Margin, under the funding. MyST holds one pool of people and gives these as references into it, which the template resolves back to names | Omitted |
@@ -432,7 +432,7 @@ The template defines no `appendix` part, so write appendices in the body.
 
 ## Unconverted math commands
 
-MyST hands each equation to a converter that writes it as Typst, and a TeX command the converter does not know passes through by name. Typst stops on a name it does not know. MyST still exits 0, and no PDF is written. `template.typ` binds the names that need it: `\partial`, `\texttt`, `\mathord`, `\coloneqq`, `\llbracket`, `\rrbracket` and `\mathstrut` all reach the PDF as written. For the commands below, write the form in the last column, which converts and prints as TeX would. Measured with mystmd 1.11.0 and Typst 0.15.1.
+MyST hands each equation to a converter that writes it as Typst. A TeX command outside its list passes through by name, and Typst stops on an unknown name. MyST still exits 0, and no PDF is written. `template.typ` binds the names that need it: `\partial`, `\texttt`, `\mathord`, `\coloneqq`, `\llbracket`, `\rrbracket` and `\mathstrut` all reach the PDF as written. For the commands below, write the form in the last column, which converts and prints as TeX would. Measured with mystmd 1.15.0 and Typst 0.15.1.
 
 | Command | In the PDF | Write instead |
 |---------|------------|---------------|
@@ -446,7 +446,7 @@ MyST hands each equation to a converter that writes it as Typst, and a TeX comma
 | `\mathbin`, `\mathrel`, `\mathpunct`, `\mathinner`, `\mathopen`, `\mathclose` | No PDF | The argument alone, without the spacing its class would give |
 | `\mspace{3mu}` | No PDF | `\,`, `\:`, `\;`, `\quad` or `\qquad` |
 | `\phantom`, `\vphantom`, `\hphantom` | No PDF | `\mathstrut` for a strut of a parenthesis's height; nothing else converts |
-| `\!` | A space of minus 1em, six times TeX's, which draws the next symbol over the one before; before a bracket, no PDF | Leave it out |
+| `\!` | A space of minus 1em, six times TeX's, which draws the next symbol over the one before | Leave it out |
 
 A macro defined under `math:` in the frontmatter does not help with these. Each definition becomes a Typst binding, in which a parameter `#1` comes out as `# 1`, which Typst cannot parse, and a body using a command above fails as the command does. Only a macro with no parameter whose body converts reaches the PDF.
 
@@ -502,7 +502,10 @@ The running header of an `articles:` export takes the `short_title` of the proje
 
 ```yaml
 site:
-  template: article-theme
+  # This is article-theme 1.4.1. The name "article-theme" resolves to 2.1.1, which cannot build a
+  # static site: its renderer stops at "/objects.inv: 404". Go back to the name once a release
+  # includes jupyter-book/myst-theme#1030.
+  template: https://github.com/myst-templates/article-theme/archive/4acce1eba558b301c2aadca99a7804aa6e294e1e.zip
   options:
     logo: brand/logo.png
     logo_dark: brand/logo-dark.png

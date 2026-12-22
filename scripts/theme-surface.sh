@@ -44,7 +44,7 @@ comm -23 <(echo "$ours") <(echo "$emitted") |
 
 # The variables only work once the bundled theme carries them, which its version string does not say
 printf '\n--myst-color- in the built theme (0 means the variables are inert):\n'
-for css in "$ROOT"/*/_build/templates/site/myst/*/*/public/build/_assets/app-*.css; do
+for css in "$ROOT"/*/_build/templates/site/myst/*/renderer/client/_assets/root-*.css; do
   [ -f "$css" ] || continue
   printf '  %-30s %s\n' "$(basename "$(dirname "$(dirname "$(dirname "$(dirname "$css")")")")")" \
     "$(rg -c -- '--myst-color-' "$css" || echo 0)"

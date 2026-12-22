@@ -1,7 +1,7 @@
 [#- macro s(value) -#]"[- value | replace("\\", "\\\\") | replace('"', '\\"') -]"[#- endmacro -#]
 #import "econ-ark.typ": *
 
-// mystmd, through 1.11.0, writes \partial as `diff`, a math name Typst has since dropped for
+// mystmd, through 1.15.0, writes \partial as `diff`, a math name Typst has since dropped for
 // `partial`. Bound ahead of the imports, so a paper's own math macros, which MyST writes there,
 // still win over these, and ahead of the content and the parts, which use them.
 #let diff = sym.partial

@@ -32,9 +32,9 @@ Each theme is fetched into the build that uses it. The two counts therefore come
 root build holding article-theme alone:
 
 ```bash
-rg -o -- '--myst-color-[a-z-]+:' _build/templates/site/myst/*/public/build/_assets/app-*.css |
+rg -o -- '--myst-color-[a-z-]+:' _build/templates/site/*/public/build/_assets/app-*.css |
   sort -u | wc -l
-rg -o -- '--myst-color-[a-z-]+:' landing/_build/templates/site/myst/*/public/build/_assets/app-*.css |
+rg -o -- '--myst-color-[a-z-]+:' landing/_build/templates/site/myst/*/renderer/client/_assets/root-*.css |
   sort -u | wc -l
 ```
 

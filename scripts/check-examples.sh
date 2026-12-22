@@ -1129,7 +1129,9 @@ check_token_coverage() {
   local name=$1 dir=$2 css=$3 painted declared missing kinds theme
   # The kinds are read out of the theme's own stylesheet rather than listed here, a kind being a
   # token carrying both a -bg and a -text beside it, so a tenth one upstream needs no edit
-  theme=$(find "$dir/build/_assets" -name 'app-*.css' 2>/dev/null | head -1)
+  # The 2.x themes serve it as _assets/root-*.css, and 1.x as build/_assets/app-*.css
+  theme=$(find "$dir/_assets" "$dir/build/_assets" \( -name 'root-*.css' -o -name 'app-*.css' \) \
+    2>/dev/null | head -1)
   kinds=$(grep -oE -- '--myst-color-[a-z0-9-]+[[:space:]]*:' "$theme" 2>/dev/null |
     sed -E 's/--myst-color-//; s/[[:space:]]*:$//' | sort -u |
     awk '{ seen[$0] = 1; order[NR] = $0 }
@@ -2561,10 +2563,10 @@ self_test() {
   # kinds, info being one here because it carries a -bg and a -text, where bg-secondary does not.
   local bc
   bc=$(mktemp -d)
-  mkdir -p "$bc/build/_assets"
+  mkdir -p "$bc/_assets"
   printf '%s\n' ':root{--myst-color-info: a; --myst-color-info-bg: b; --myst-color-info-text: c;' \
     '--myst-color-bg: d; --myst-color-bg-secondary: e; --myst-color-text-secondary: f}' \
-    >"$bc/build/_assets/app-seeded.css"
+    >"$bc/_assets/root-seeded.css"
   printf '%s\n' '<div class="bg-myst-bg-secondary text-myst-text-secondary bg-myst-info-bg">x</div>' \
     >"$bc/index.html"
   printf '%s\n' ':root{--myst-color-bg-secondary: red; --myst-color-text-secondary: red}' >"$bc/ok.css"
@@ -2599,7 +2601,7 @@ self_test() {
 
   # With no theme sheet to read the kinds out of, every kind token would read as one this sheet
   # owes, so the census has to say it could not be taken rather than demand nine more tokens
-  rm -r "$bc/build"
+  rm -r "$bc/_assets"
   expect 'FAIL.*no token family' 'a site serving no theme stylesheet is caught' \
     check_token_coverage seeded "$bc" "$bc/ok.css"
   printf '%s\n' ':root{--myst-color-info: a; --myst-color-info-bg: b; --myst-color-info-text: c}' \
@@ -2801,12 +2803,12 @@ self_test() {
   # assertion. A page linking it anywhere but last has every override in it inert.
   local ord
   ord=$(mktemp -d)
-  printf '%s\n%s\n' '<link rel="stylesheet" href="/build/_assets/app-A.css"/>' \
+  printf '%s\n%s\n' '<link rel="stylesheet" href="/_assets/root-A.css"/>' \
     '<link rel="stylesheet" href="/myst-theme.css"/>' >"$ord/index.html"
   expect 'ok.*is the last stylesheet' 'a page linking the stylesheet last passes' \
     check_css_last seeded "$ord"
   printf '%s\n%s\n' '<link rel="stylesheet" href="/myst-theme.css"/>' \
-    '<link rel="stylesheet" href="/build/_assets/app-A.css"/>' >"$ord/index.html"
+    '<link rel="stylesheet" href="/_assets/root-A.css"/>' >"$ord/index.html"
   expect 'FAIL.*no longer wins ties on order' "a stylesheet injected above the theme's bundle is caught" \
     check_css_last seeded "$ord"
   rm -rf "$ord"
@@ -3440,7 +3442,9 @@ else
   fi
   rm -rf "$siblings"
   (cd "$ROOT" && myst build --html) >/dev/null 2>&1
-  primarytheme=$(awk '/^  template:/ { gsub(/["'\'']/, "", $2); print $2; exit }' "$ROOT/myst.yml")
+  # A theme pinned to a release is written as the address of its archive, which contains its name
+  primarytheme=$(awk '/^  template:/ { gsub(/["'\'']/, "", $2); print $2; exit }' "$ROOT/myst.yml" |
+    sed -E 's#^https://github\.com/myst-templates/([a-z-]+)/.*#\1#')
   primary="site ($primarytheme)"
   check_site "$primary" "$ROOT/_build/html"
   # article-theme draws no header and no sidebar: its whole chrome is one theme button, so the logo
