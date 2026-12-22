@@ -287,7 +287,6 @@ The paper style cycles through four blues, light to dark. Do not add black, whic
 | Symptom | Workaround |
 |---------|------------|
 | An `aside`, `glossary`, `mermaid`, `dropdown` or `{kbd}` is missing from the PDF, with only an `Unhandled Typst conversion` message | Write the passage as text or in a `raw:typst` block |
-| `{term}` fails the export with `unclosed label` | Write the term as text |
 | `[Section %s](#label)` prints "Section ??" ([mystmd#3035](https://github.com/jupyter-book/mystmd/pull/3035)) | Use `@label`, which prints the section's title |
 | A title in the references reads "Stock Prices, News, In Markets" | Put the word in braces in the `.bib` file, as in `{in}` |
 | A long table without a caption prints `state("tablex_...") did not converge` | Ignore it; the table is correct |
