@@ -2122,11 +2122,12 @@ label_option_pages() {
 # One page of a fixture project, exported to PAGE.pdf through this template. FRONT holds any
 # frontmatter lines beyond the title and the author, and the body comes from stdin.
 fixture_page() {
-  local dir=$1 page=$2 front=$3
+  local dir=$1 page=$2 front=$3 option=${4:-}
   {
     printf -- '---\ntitle: Fixture page %s\nauthors:\n  - name: A Person\n' "$page"
     [ -n "$front" ] && printf '%s\n' "$front"
-    printf 'exports:\n  - format: typst\n    template: %s\n    output: %s.pdf\n---\n\n' "$ROOT" "$page"
+    printf 'exports:\n  - format: typst\n    template: %s\n    output: %s.pdf\n%s---\n\n' "$ROOT" "$page" \
+      "${option:+    $option$'\n'}"
     cat
   } >"$dir/$page.md"
 }
@@ -2204,6 +2205,15 @@ fixture_pages() {
     lead+=x
     printf 'Lead%s %s\n\n' "$lead" "$para"
   done | fixture_page "$dir" compounds ''
+
+  # long-appendix: a body of more nodes than the 10,000 rounds Typst allows a while loop
+  {
+    printf '# Body\n\n'
+    for i in $(seq 1 900); do
+      printf 'Paragraph %s has _emphasis_, math $x + y$, **weight** and $z$ too.\n\n' "$i"
+    done
+    printf '(app-long)=\n# Longproof\n\nText.\n'
+  } | fixture_page "$dir" long-appendix '' 'appendix_from: app-long'
 
   # els-: the Elsevier template's two raw LaTeX parts, as blocks and in the frontmatter. Neither
   # reaches the PDF, body included, while the body around them still does.
@@ -3387,6 +3397,9 @@ else
       '• Yamlpointone holds the first point.' '• Yamlpointtwo holds the second point.'
     check_pdf keypoints-block "$pages/kp-block.pdf" 'Key Points' \
       '• Blockpointone holds the first point.' '• Blockpointtwo holds the second point.'
+  fi
+  if require_pages long-appendix "$pages" long-appendix; then
+    check_pdf long-appendix "$pages/long-appendix.pdf" 'Appendix A Longproof'
   fi
   # The closing Summary section moves into the front matter ahead of the first heading, while its
   # subsection is numbered under Introduction. Given a summary in the frontmatter, it is numbered 2.

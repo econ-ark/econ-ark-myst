@@ -81,8 +81,12 @@
     if node.func() == heading and node.at("label", default: none) == target {
       found = (node, path)
     } else if node.func() == sequence {
-      // Pushed last to first, so the page is searched in reading order
-      for (i, kid) in node.children.enumerate().rev() { stack.push((kid, path + ((node, i),))) }
+      // Pushed last to first, so the page is searched in reading order. Only nodes that can hold
+      // the heading go on: Typst stops a while loop at 10,000 rounds, which the text and math of a
+      // long paper pass.
+      for (i, kid) in node.children.enumerate().rev() {
+        if kid.func() in (heading, sequence) or kid.has("styles") { stack.push((kid, path + ((node, i),))) }
+      }
     } else if node.has("child") and node.has("styles") {
       stack.push((node.child, path + ((node, none),)))
     }
