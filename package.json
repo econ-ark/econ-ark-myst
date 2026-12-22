@@ -4,7 +4,7 @@
   "description": "Dependencies of the site build. The Typst template needs none of this.",
   "type": "module",
   "scripts": {
-    "build:plugin": "esbuild plugins/fira-math.mjs --bundle --format=esm --platform=node --outfile=plugins/fira-math.bundle.mjs"
+    "build:plugin": "node scripts/build-plugin.mjs"
   },
   "comment": "Exact versions, not ranges: these are bundled into plugins/fira-math.bundle.mjs, which a check compares byte for byte against a fresh build.",
   "dependencies": {

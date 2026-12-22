@@ -2,9 +2,7 @@
 title: Econ-ARK
 description: A Typst template and website theme for Econ-ARK working papers and REMARKs
 site:
-  # The hero below is the title, so the outline rail and the title block come off. Its twin
-  # hide_toc stays off: it takes the contents out of the page, and a phone reads that same element
-  # as the drawer. theme.css hides the rail at the width it paints, leaving the drawer its links.
+  # Leave hide_toc unset: it empties the phone drawer.
   hide_outline: true
   hide_title_block: true
 ---
@@ -14,7 +12,7 @@ site:
 # One source, set twice
 
 A working paper written in MyST becomes a Typst PDF for circulation and a website in the same
-house style. The palette, the typefaces and the four logo curves are shared between them.
+house style.
 
 {button}`See the article theme </article/>`
 {button}`Read the paper (PDF) </article/paper.pdf>`
@@ -27,23 +25,14 @@ The PDF
 
 ![The first page of the example paper](../brand/thumbnail.png)
 
-The template sets the front matter, the margin rail, the tables and the theorem environments. Every
-weight it asks for has a font file of its own, which is what lets the same sources give the same PDF
-on another machine. The example shown here is checked byte for byte on every push.
-
-Fira Sans carries the text, Fira Mono the code, and Fira Math everything between dollars.
+The template sets the front matter, the margin rail, the tables and the theorem environments. The
+example is rebuilt and checked on every push.
 
 +++ { "kind": "justified" }
 
 ## Equations in the same face as the prose
 
-A build-time plugin sets every equation on this site in Fira Math, so a symbol in a display reads the
-same as the symbol in a sentence. The README explains
-[why MyST's own math needs the plugin](https://github.com/econ-ark/econ-ark-myst#equations-on-the-site)
-and what the plugin does.
-
-The consumer discounts next period at $\beta$ and earns $R$ on what is left, which is the same
-$\beta$ and the same $R$ the display below is set from:
+A plugin sets every equation on the site in Fira Math.
 
 ```{math}
 v(m_t) = \max_{c_t} \; u(c_t) + \beta \mathbb{E}_t \left[ v(m_{t+1}) \right],
@@ -54,33 +43,27 @@ v(m_t) = \max_{c_t} \; u(c_t) + \beta \mathbb{E}_t \left[ v(m_{t+1}) \right],
 
 ## Use it
 
-Four steps, in the order you take them. {button}`Read the guide <https://mystmd.org/guide>`
+{button}`Read the guide <https://mystmd.org/guide>`
 
-::::{grid} 1 1 2 2
+::::{grid} 1 1 3 3
 :class: ark-steps
 
 :::{card}
 **Point an export at this repository**
 ^^^
-MyST fetches the Typst template itself, so nothing is vendored into your paper.
+MyST fetches the Typst template itself.
 :::
 
 :::{card}
-**Name the stylesheet**
+**Add the stylesheet**
 ^^^
-The website half is `theme.css` and one plugin, which your `myst.yml` points at by path.
+For a website, add this repository as a submodule and point your `myst.yml` at `theme.css` and the plugins.
 :::
 
 :::{card}
-**Subset the fonts**
+**Install the fonts**
 ^^^
-A script fetches and subsets every face at build time, from one pinned release.
-:::
-
-:::{card}
-**Check the artifact**
-^^^
-The suite builds both themes and the paper, then asserts what reached the page.
+`scripts/fonts.sh` fetches them for the PDF and for the site.
 :::
 
 ::::
@@ -93,31 +76,17 @@ The suite builds both themes and the paper, then asserts what reached the page.
 :class: ark-ways
 
 :::{card}
-:link: /article/
-**Article theme**
-^^^
-One paper, with the banner, the margin rail and the front matter the PDF sets.
-:::
-
-:::{card}
 :link: /book/
 **Book theme**
 ^^^
-A site of many pages, with the sidebar and the landing blocks this page uses.
+The same paper on a site with a sidebar.
 :::
 
 :::{card}
 :link: https://github.com/econ-ark/econ-ark-myst#readme
 **Documentation**
 ^^^
-What each option does, down to what a consumer puts in its own `myst.yml`.
-:::
-
-:::{card}
-:link: https://github.com/econ-ark/econ-ark-myst
-**Source**
-^^^
-The template, the stylesheet, the font script and the checks that guard them.
+What each option does.
 :::
 
 ::::

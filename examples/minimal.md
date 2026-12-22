@@ -13,7 +13,6 @@ exports:
 
 # Section
 
-A document with no abstract, email, keywords, acknowledgments or template options.
+% A macro and no table: mystmd then imports myst-imports.typ without writing it.
 
-It carries one math macro and no table, the pair mystmd writes an import for and then leaves
-unwritten: $\E[x] = 0$.
+$\E[x] = 0$.

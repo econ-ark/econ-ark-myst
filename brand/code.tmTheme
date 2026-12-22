@@ -1,15 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!--
-  Syntax colours for the PDF, the four accents and the ink theme.css gives a listing, and no more.
-  Typst ships a stock theme whose red, blue and grey are off the Econ-ARK palette, and a show rule
-  cannot reach the tokens, so the only way to recolour them is a theme file such as this one.
-
-  The four foregrounds must equal --ark-code-keyword, --ark-code-comment, --ark-code-string and
-  --ark-code-number in theme.css, where they are authored; check_code_palette holds the two ends
-  together by reading those tokens and asserting the PDF prints them. Everything unscoped falls to
-  the default foreground, so a call site and an attribute stay body ink, as they do on the site.
--->
+<!-- Syntax colors for the PDF. They repeat the light ark-code-* values in theme.css. -->
 <plist version="1.0">
 <dict>
   <key>name</key>
@@ -61,10 +52,7 @@
     <dict>
       <key>name</key>
       <string>Name</string>
-      <!-- Definitions and builtins, which is all highlight.js scopes: it marks a name at a `def`
-           or `class` (.hljs-title) and a builtin (.hljs-built_in), and leaves a call site and an
-           attribute unscoped. Typst's grammar does scope a call site, under variable.function, so
-           naming that here would bold in the PDF what the site cannot bold at all. -->
+      <!-- Without variable.function: highlight.js cannot mark a call, so the site cannot bold one -->
       <key>scope</key>
       <string>entity.name.function, entity.name.class, support.function, support.type</string>
       <key>settings</key>

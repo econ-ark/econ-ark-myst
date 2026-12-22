@@ -10,8 +10,8 @@
 #let arkTint = rgb("#e8edf2")
 // Unscoped code; --ark-code-ink in theme.css. Typst ignores a theme file's foreground for it.
 #let arkCodeInk = rgb("#48464e")
-// The four logo curves, top to bottom, converted from the logo's CMYK (README, Brand assets); for
-// marks that echo the logo
+// Logo curves, top to bottom, from the logo's CMYK: 0/35/85/0, 0/95/20/0, 100/0/0/0 and
+// 75/0/100/0
 #let arkCurves = (rgb("#fbaf3f"), rgb("#ed2a7b"), rgb("#00adef"), rgb("#38b449"))
 
 // Fira Math is the math companion to Fira Sans. The fallbacks are faces Typst bundles.

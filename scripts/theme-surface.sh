@@ -40,7 +40,7 @@ done
 # literals, and the --myst-color-* names, which are custom properties rather than classes.
 printf '\nstyled here, absent from the theme source (empty is the healthy answer):\n'
 comm -23 <(echo "$ours") <(echo "$emitted") |
-  grep -v -e '^myst-admonition-' -e '^myst-color-' | sed 's/^/  /' || true
+  grep -v -e '^myst-admonition-' -e '^myst-color-' -e '^myst-fm-$' | sed 's/^/  /' || true
 
 # The variables only work once the bundled theme carries them, which its version string does not say
 printf '\n--myst-color- in the built theme (0 means the variables are inert):\n'

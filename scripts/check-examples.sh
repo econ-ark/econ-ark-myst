@@ -776,8 +776,7 @@ check_tracked() {
 check_bundle() {
   local name=$1 bundle=$2 fresh
   fresh=$(mktemp)
-  if ! (cd "$ROOT" && npx --no-install esbuild plugins/fira-math.mjs --bundle --format=esm \
-    --platform=node --outfile="$fresh" --allow-overwrite) >/dev/null 2>&1; then
+  if ! (cd "$ROOT" && node scripts/build-plugin.mjs "$fresh") >/dev/null 2>&1; then
     bad "$name: esbuild did not run, so the published bundle went unchecked"
     rm -f "$fresh"
     return
@@ -1516,7 +1515,7 @@ check_home_link() {
 
 # book-theme prints its own badge in the sidebar unless the site supplies a primary_sidebar_footer
 # part, and no option hides it. What theme.css sizes is a link holding the favicon and the words,
-# so each of those three is read here; the landing suppresses the footer and is not checked.
+# so each of those three is read here.
 check_sidebar_footer() {
   local name=$1 dir=$2 lockup
   lockup=$(perl -0777 -ne 'print $1 if /article footer myst-primary-sidebar-footer"(.*?)<\/a>/s' \
@@ -2935,7 +2934,7 @@ self_test() {
   # A citation link, whose anchor text carries the space of "Carroll~1997" as an entity where
   # pdftotext gives a plain space. The twinned-table pages carry the same space as its bytes.
   expect '^ok' 'a word whose link text holds a hard space is read back' \
-    check_link seeded "$PAPER" 'Carroll 1997' paper.html#4
+    check_link seeded "$PAPER" 'Carroll 1997' paper.html#3
   expect 'FAIL.*links to https://arxiv' 'a word that does carry a link is caught' \
     check_link seeded "$PAPER" 'arXiv:2609.00000' none
   expect 'FAIL.*is not in' 'a word the paper does not carry is caught' \
@@ -2969,16 +2968,16 @@ self_test() {
 
   expect '^ok' 'a PDF renders the same as itself' check_same_render seeded "$PAPER" "$PAPER"
 
-  # check_low_on_page, against the example paper, whose References sit 301pt down page four: under
+  # check_low_on_page, against the example paper, whose References sit 551pt down page three: under
   # a floor above that, over one below it, and a word the page does not carry at all
   expect '^ok.*under the 250' 'a word under its floor passes' \
-    check_low_on_page seeded "$PAPER" References 4 250
-  expect 'FAIL.*above the 400' 'a word that sits over its floor is caught' \
-    check_low_on_page seeded "$PAPER" References 4 400
+    check_low_on_page seeded "$PAPER" References 3 250
+  expect 'FAIL.*above the 600' 'a word that sits over its floor is caught' \
+    check_low_on_page seeded "$PAPER" References 3 600
   expect 'FAIL.*carries no References' 'a word missing from the page is caught' \
     check_low_on_page seeded "$PAPER" References 1 250
   expect 'FAIL.*pages against' 'two PDFs of different lengths are caught' \
-    check_same_render seeded "$PAPER" "$TALL"
+    check_same_render seeded "$PAPER" "$MINIMAL"
   expect 'FAIL.*is missing or empty' 'a render that is not there is caught' \
     check_same_render seeded "$PAPER" "$EXAMPLES/exports/does-not-exist.pdf"
 
@@ -3516,6 +3515,7 @@ else
   landdir="$ROOT/landing/_build/html"
   check_landing landing "$landdir"
   check_home_link landing "$landdir"
+  check_sidebar_footer landing "$landdir"
   check_landing_button landing "$landdir"
   # The landing loads the plugin too, and now carries the equations that prove it ran
   check_mathml landing "$landdir"

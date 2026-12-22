@@ -109,6 +109,14 @@ if "MATH" not in TTFont(sys.argv[2]):
       curl -sL -o "$ROOT/fonts/$f" "https://raw.githubusercontent.com/ronkok/Temml/$TEMML_TAG/dist/$f"
     done
     mv "$ROOT/fonts/Temml-Local.css" "$ROOT/fonts/temml.css"
+    # Each font license requires its text to accompany the files, which the site serves
+    # Temml keeps its license in the npm package alone.
+    raw=https://raw.githubusercontent.com
+    while read -r name url; do
+      curl -sfL -o "$ROOT/fonts/LICENSE-$name.txt" "$url" || { echo "no license at $url" >&2; exit 1; }
+    done <<<"Fira $raw/mozilla/Fira/$FIRA_TAG/LICENSE
+FiraMath $raw/firamath/firamath/$FIRAMATH_TAG/LICENSE
+Temml https://cdn.jsdelivr.net/npm/temml@${TEMML_TAG#v}/LICENSE"
     echo "wrote ${#WEB_FACES[@]} subsets from Fira $FIRA_TAG, Fira Math $FIRAMATH_TAG and temml.css into fonts/"
     ;;
   *)

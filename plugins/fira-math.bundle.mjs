@@ -1,3 +1,54 @@
+/*!
+js-yaml 5.4.2
+
+(The MIT License)
+
+Copyright (C) 2011-2015 by Vitaly Puzrin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+*/
+/*!
+temml 0.13.5
+
+The MIT License (MIT)
+
+Copyright (c) 2020 Ron Kok
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+
 // plugins/fira-math.mjs
 import fs from "node:fs";
 import path from "node:path";
@@ -15191,63 +15242,49 @@ var temml$1 = {
 };
 
 // plugins/fira-math.mjs
-var macroCache = /* @__PURE__ */ new Map();
+var warn = (file, text2) => file.message(`fira-math: ${text2}`, void 0, "fira-math");
 var sourcePath = (file) => file?.path?.replace(/#[^/]*$/, "");
 var asMacros = (math2) => Object.fromEntries(
   Object.entries(math2 ?? {}).map(([key, value]) => [key, typeof value === "string" ? value : value?.macro])
 );
+var cache = /* @__PURE__ */ new Map();
+function readMacros(file, source, parse) {
+  if (!cache.has(source)) {
+    let macros2 = {};
+    try {
+      macros2 = asMacros(parse(fs.readFileSync(source, "utf8")));
+    } catch (error) {
+      warn(file, `no macros read from ${source} (${error.message})`);
+    }
+    cache.set(source, macros2);
+  }
+  return cache.get(source);
+}
 function projectMacros(file) {
   let dir = path.dirname(path.resolve(sourcePath(file) ?? "."));
-  let config;
-  for (; ; ) {
-    if (fs.existsSync(path.join(dir, "myst.yml"))) {
-      config = path.join(dir, "myst.yml");
-      break;
-    }
+  while (!fs.existsSync(path.join(dir, "myst.yml"))) {
     const parent = path.dirname(dir);
-    if (parent === dir) break;
+    if (parent === dir) {
+      warn(file, "no myst.yml above this page, so no project macros");
+      return {};
+    }
     dir = parent;
   }
-  if (config === void 0) {
-    file.message("fira-math: no myst.yml above this page, so no project macros", void 0, "fira-math");
-    return {};
-  }
-  if (macroCache.has(config)) return macroCache.get(config);
-  let macros2 = {};
-  try {
-    macros2 = asMacros(load(fs.readFileSync(config, "utf8"))?.project?.math);
-  } catch (error) {
-    file.message(`fira-math: no macros read from ${config} (${error.message})`, void 0, "fira-math");
-  }
-  macroCache.set(config, macros2);
-  return macros2;
+  return readMacros(file, path.join(dir, "myst.yml"), (text2) => load(text2)?.project?.math);
 }
-var pageCache = /* @__PURE__ */ new Map();
 function pageMacros(file) {
   const source = sourcePath(file);
   if (!source) return {};
-  if (pageCache.has(source)) return pageCache.get(source);
-  let macros2 = {};
-  try {
-    const text2 = fs.readFileSync(source, "utf8");
-    if (source.endsWith(".ipynb")) {
-      macros2 = asMacros(JSON.parse(text2)?.metadata?.math);
-    } else {
-      const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text2);
-      if (frontmatter?.[1]?.trim()) macros2 = asMacros(load(frontmatter[1])?.math);
-    }
-  } catch (error) {
-    file.message(`fira-math: no macros read from ${source} (${error.message})`, void 0, "fira-math");
-  }
-  pageCache.set(source, macros2);
-  return macros2;
+  return readMacros(file, source, (text2) => {
+    if (source.endsWith(".ipynb")) return JSON.parse(text2)?.metadata?.math;
+    const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text2)?.[1];
+    return frontmatter?.trim() ? load(frontmatter)?.math : void 0;
+  });
 }
 var firaMathTransform = {
   name: "fira-math",
   doc: "Re-renders each equation as MathML Core so the site can set it in Fira Math",
-  // myst-cli applies a document-stage transform straight after its own math transform, so node.html
-  // already holds finished KaTeX and node.value the TeX behind it. An equation Temml cannot parse
-  // keeps its KaTeX, which costs that one equation its typeface and nothing else.
+  // This stage runs after MyST's own math transform, so node.html already holds KaTeX
   stage: "document",
   plugin: (_opts, utils) => (tree, file) => {
     const macros2 = { ...projectMacros(file), ...pageMacros(file) };
@@ -15266,13 +15303,7 @@ var firaMathTransform = {
         kept += 1;
       }
     }
-    if (kept > 0) {
-      file.message(
-        `fira-math: ${replaced} equations set in Fira Math, ${kept} left in KaTeX's own fonts`,
-        void 0,
-        "fira-math"
-      );
-    }
+    if (kept > 0) warn(file, `${replaced} equations set in Fira Math, ${kept} left in KaTeX's own fonts`);
   }
 };
 var fira_math_default = {
