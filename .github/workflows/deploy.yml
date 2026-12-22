@@ -67,6 +67,12 @@ jobs:
           (cd landing && BASE_URL=$REPO myst build --html)
           cp -r landing/_build/html/. pages/
 
+          # The landing links the paper by this name, and MyST serves it under a hashed one
+          cp examples/exports/paper.pdf pages/article/paper.pdf
+          for path in $(grep -oE "href=\"$REPO/[^\"#?]*" pages/index.html | sed "s#href=\"$REPO/##" | sort -u); do
+            [ -s "pages/$path" ] || [ -s "pages/${path%/}/index.html" ] || { echo "dead link: $path"; exit 1; }
+          done
+
       - uses: actions/upload-pages-artifact@v5
         with:
           path: pages
