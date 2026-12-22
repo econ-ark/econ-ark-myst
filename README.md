@@ -149,7 +149,7 @@ Refer to it as {raw:typst}`@tbl-wide`; a plain `@tbl-wide` fails the build.
 
 ### Tables that arrive twice
 
-A generated fragment with both a LaTeX float and a Typst twin prints twice in the PDF. `twinned_tables` hides the LaTeX copy. `all` hides every table MyST parses, so list labels when only some have a twin. Put the label on the LaTeX copy, and the twin after it with the same caption.
+A generated fragment with both a LaTeX float and a Typst twin prints twice in the PDF. `twinned_tables` hides the LaTeX copy. `all` hides every table written in LaTeX or Markdown, so list labels when only some have a twin. Put the label on the LaTeX copy, and the twin after it with the same caption.
 
 ### Raw LaTeX tables
 

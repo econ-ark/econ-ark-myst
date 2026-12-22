@@ -62,7 +62,15 @@
     margin: (left: marginLeft, right: marginRight, top: marginTop, bottom: marginBottom),
     header: {
       set text(..runningText)
-      pubmatter.show-page-header(fm)
+      // A title that wraps here prints over the body, so it is cut to one line
+      context {
+        let title = fm.at("short-title", default: fm.title)
+        let room = textColumn() - measure(fm.citation).width - 4em.to-absolute()
+        let words = title.split(" ")
+        while words.len() > 1 and measure(words.join(" ") + sym.dots.h).width > room { let _ = words.pop() }
+        let shown = if measure(title).width > room { words.join(" ") + sym.dots.h } else { title }
+        pubmatter.show-page-header((..fm, short-title: shown))
+      }
     },
     footer: block(
       width: 100%,
