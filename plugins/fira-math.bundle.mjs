@@ -1,5 +1,5 @@
 /*!
-js-yaml 5.4.2
+js-yaml 5.6.1
 
 (The MIT License)
 
@@ -24,7 +24,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 */
 /*!
-temml 0.13.5
+temml 0.14.1
 
 The MIT License (MIT)
 
@@ -63,6 +63,7 @@ function defineScalarTag(tagName, options) {
     matchByTagPrefix: options.matchByTagPrefix ?? false,
     implicitFirstChars: options.implicitFirstChars ?? null,
     resolve: options.resolve,
+    checkPattern: options.checkPattern ?? ((source) => options.resolve(source, false, tagName) !== NOT_RESOLVED),
     identify: options.identify,
     represent: options.represent ?? ((data) => String(data)),
     representTagName: options.representTagName ?? (() => tagName)
@@ -262,10 +263,13 @@ function parseYamlInteger$2(source) {
   if (value.startsWith("0x")) return sign * parseInt(value.slice(2), 16);
   return sign * parseInt(value, 10);
 }
+function checkYamlInteger$2(source) {
+  return YAML_INTEGER_IMPLICIT_PATTERN$1.test(source);
+}
 function resolveYamlInteger$2(source, isExplicit) {
   if (isExplicit) {
     if (!YAML_INTEGER_EXPLICIT_PATTERN$1.test(source)) return NOT_RESOLVED;
-  } else if (!YAML_INTEGER_IMPLICIT_PATTERN$1.test(source)) return NOT_RESOLVED;
+  } else if (!checkYamlInteger$2(source)) return NOT_RESOLVED;
   const result = parseYamlInteger$2(source);
   return Number.isFinite(result) ? result : NOT_RESOLVED;
 }
@@ -277,6 +281,7 @@ var intCoreTag = defineScalarTag("tag:yaml.org,2002:int", {
     ..."0123456789"
   ],
   resolve: resolveYamlInteger$2,
+  checkPattern: checkYamlInteger$2,
   identify: (object) => Number.isInteger(object) && !Object.is(object, -0) && object.toString(10).indexOf("e") < 0,
   represent: (object) => object.toString(10)
 });
@@ -294,10 +299,13 @@ function parseYamlInteger$1(source) {
   if (value.startsWith("0x")) return sign * parseInt(value.slice(2), 16);
   return sign * parseInt(value, 10);
 }
+function checkYamlInteger$1(source) {
+  return YAML_INTEGER_IMPLICIT_PATTERN.test(source);
+}
 function resolveYamlInteger$1(source, isExplicit) {
   if (isExplicit) {
     if (!YAML_INTEGER_EXPLICIT_PATTERN.test(source)) return NOT_RESOLVED;
-  } else if (!YAML_INTEGER_IMPLICIT_PATTERN.test(source)) return NOT_RESOLVED;
+  } else if (!checkYamlInteger$1(source)) return NOT_RESOLVED;
   const result = parseYamlInteger$1(source);
   return Number.isFinite(result) ? result : NOT_RESOLVED;
 }
@@ -305,6 +313,7 @@ var intJsonTag = defineScalarTag("tag:yaml.org,2002:int", {
   implicit: true,
   implicitFirstChars: ["-", ..."0123456789"],
   resolve: resolveYamlInteger$1,
+  checkPattern: checkYamlInteger$1,
   identify: (object) => Number.isInteger(object) && !Object.is(object, -0) && object.toString(10).indexOf("e") < 0,
   represent: (object) => object.toString(10)
 });
@@ -326,8 +335,11 @@ function parseYamlInteger(source) {
   if (value !== "0" && value[0] === "0") return sign * parseInt(value, 8);
   return sign * parseInt(value, 10);
 }
+function checkYamlInteger(source) {
+  return YAML_INTEGER_PATTERN.test(source);
+}
 function resolveYamlInteger(source) {
-  if (!YAML_INTEGER_PATTERN.test(source)) return NOT_RESOLVED;
+  if (!checkYamlInteger(source)) return NOT_RESOLVED;
   const result = parseYamlInteger(source);
   return Number.isFinite(result) ? result : NOT_RESOLVED;
 }
@@ -339,13 +351,17 @@ var intYaml11Tag = defineScalarTag("tag:yaml.org,2002:int", {
     ..."0123456789"
   ],
   resolve: resolveYamlInteger,
+  checkPattern: checkYamlInteger,
   identify: (object) => Number.isInteger(object) && !Object.is(object, -0) && object.toString(10).indexOf("e") < 0,
   represent: (object) => object.toString(10)
 });
 var YAML_FLOAT_PATTERN$1 = /* @__PURE__ */ new RegExp("^(?:[-+]?[0-9]+(?:\\.[0-9]*)?(?:[eE][-+]?[0-9]+)?|[-+]?\\.[0-9]+(?:[eE][-+]?[0-9]+)?|[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$");
 var YAML_FLOAT_SPECIAL_PATTERN$1 = /* @__PURE__ */ new RegExp("^(?:[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$");
+function checkYamlFloat$2(source) {
+  return YAML_FLOAT_PATTERN$1.test(source);
+}
 function resolveYamlFloat$2(source) {
-  if (!YAML_FLOAT_PATTERN$1.test(source)) return NOT_RESOLVED;
+  if (!checkYamlFloat$2(source)) return NOT_RESOLVED;
   let value = source.toLowerCase();
   const sign = value[0] === "-" ? -1 : 1;
   if ("+-".includes(value[0])) value = value.slice(1);
@@ -372,11 +388,15 @@ var floatCoreTag = defineScalarTag("tag:yaml.org,2002:float", {
     ..."0123456789"
   ],
   resolve: resolveYamlFloat$2,
+  checkPattern: checkYamlFloat$2,
   identify: (object) => typeof object === "number" && (!Number.isInteger(object) || Object.is(object, -0) || object.toString(10).indexOf("e") >= 0),
   represent: representYamlFloat$2
 });
 var YAML_FLOAT_IMPLICIT_PATTERN = /* @__PURE__ */ new RegExp("^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]*)?(?:[eE][-+]?[0-9]+)?$");
 var YAML_FLOAT_EXPLICIT_PATTERN = /* @__PURE__ */ new RegExp("^(?:[-+]?[0-9]+(?:\\.[0-9]*)?(?:[eE][-+]?[0-9]+)?|[-+]?\\.[0-9]+(?:[eE][-+]?[0-9]+)?|[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$");
+function checkYamlFloat$1(source) {
+  return YAML_FLOAT_IMPLICIT_PATTERN.test(source);
+}
 function resolveYamlFloat$1(source, isExplicit) {
   if (isExplicit) {
     if (!YAML_FLOAT_EXPLICIT_PATTERN.test(source)) return NOT_RESOLVED;
@@ -388,7 +408,7 @@ function resolveYamlFloat$1(source, isExplicit) {
     const result2 = sign * parseFloat(value);
     return Number.isFinite(result2) ? result2 : NOT_RESOLVED;
   }
-  if (!YAML_FLOAT_IMPLICIT_PATTERN.test(source)) return NOT_RESOLVED;
+  if (!checkYamlFloat$1(source)) return NOT_RESOLVED;
   const result = Number(source);
   if (Number.isFinite(result)) return result;
   return NOT_RESOLVED;
@@ -405,13 +425,17 @@ var floatJsonTag = defineScalarTag("tag:yaml.org,2002:float", {
   implicit: true,
   implicitFirstChars: ["-", ..."0123456789"],
   resolve: resolveYamlFloat$1,
+  checkPattern: checkYamlFloat$1,
   identify: (object) => typeof object === "number" && (!Number.isInteger(object) || Object.is(object, -0) || object.toString(10).indexOf("e") >= 0),
   represent: representYamlFloat$1
 });
 var YAML_FLOAT_PATTERN = /* @__PURE__ */ new RegExp("^(?:[-+]?(?:(?:[0-9][0-9_]*)?\\.[0-9_]*)(?:[eE][-+][0-9]+)?|[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\\.[0-9_]*|[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$");
 var YAML_FLOAT_SPECIAL_PATTERN = /* @__PURE__ */ new RegExp("^(?:[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$");
+function checkYamlFloat(source) {
+  return YAML_FLOAT_PATTERN.test(source);
+}
 function resolveYamlFloat(source) {
-  if (!YAML_FLOAT_PATTERN.test(source)) return NOT_RESOLVED;
+  if (!checkYamlFloat(source)) return NOT_RESOLVED;
   let value = source.toLowerCase().replace(/_/g, "");
   const sign = value[0] === "-" ? -1 : 1;
   if ("+-".includes(value[0])) value = value.slice(1);
@@ -442,6 +466,7 @@ var floatYaml11Tag = defineScalarTag("tag:yaml.org,2002:float", {
     ..."0123456789"
   ],
   resolve: resolveYamlFloat,
+  checkPattern: checkYamlFloat,
   identify: (object) => typeof object === "number" && (!Number.isInteger(object) || Object.is(object, -0) || object.toString(10).indexOf("e") >= 0),
   represent: representYamlFloat
 });
@@ -480,6 +505,9 @@ function makeUtcDate(year, month, day, hour = 0, minute = 0, second = 0, fractio
   date.setUTCFullYear(year, month, day);
   return date;
 }
+function checkYamlTimestamp(source) {
+  return YAML_DATE_REGEXP.test(source) || YAML_TIMESTAMP_REGEXP.test(source);
+}
 function resolveYamlTimestamp(source) {
   let match = YAML_DATE_REGEXP.exec(source);
   if (match === null) match = YAML_TIMESTAMP_REGEXP.exec(source);
@@ -517,7 +545,12 @@ var timestampTag = defineScalarTag("tag:yaml.org,2002:timestamp", {
   implicit: true,
   implicitFirstChars: [..."0123456789"],
   resolve: resolveYamlTimestamp,
-  identify: (object) => object instanceof Date,
+  checkPattern: checkYamlTimestamp,
+  identify: (object) => {
+    if (!(object instanceof Date)) return false;
+    const year = object.getUTCFullYear();
+    return year >= 0 && year <= 9999;
+  },
   represent: (object) => object.toISOString()
 });
 var seqTag = defineSequenceTag("tag:yaml.org,2002:seq", {
@@ -710,7 +743,6 @@ var Schema = class Schema2 {
         case "mapping":
           if (tag.matchByTagPrefix) prefix.mapping.push(tag);
           else exact.mapping[tag.tagName] = tag;
-          break;
       }
     }
     const implicitScalarAnyFirstChar = implicitScalarTags.filter((tag) => tag.implicitFirstChars === null);
@@ -764,6 +796,12 @@ var Schema = class Schema2 {
       tag
     };
   }
+  /** @internal */
+  checkImplicitScalarTag(source) {
+    const candidates = this.implicitScalarByFirstChar.get(source.charAt(0)) ?? this.implicitScalarAnyFirstChar;
+    for (const tag of candidates) if (tag.checkPattern(source)) return tag;
+    return this.defaultScalarTag;
+  }
   /**
   * Creates a new schema with the specified tags added. If a tag already
   * exists, it is replaced by the specified tag.
@@ -816,16 +854,10 @@ var YAML11_SCHEMA = new Schema([
 ]);
 var DUMP_SCHEMA = YAML11_SCHEMA.withTags({
   ...intYaml11Tag,
-  resolve: (source, isExplicit, tagName) => {
-    const result = intYaml11Tag.resolve(source, isExplicit, tagName);
-    return result === NOT_RESOLVED ? intCoreTag.resolve(source, isExplicit, tagName) : result;
-  }
+  checkPattern: (source) => intYaml11Tag.checkPattern(source) || intCoreTag.checkPattern(source)
 }, {
   ...floatYaml11Tag,
-  resolve: (source, isExplicit, tagName) => {
-    const result = floatYaml11Tag.resolve(source, isExplicit, tagName);
-    return result === NOT_RESOLVED ? floatCoreTag.resolve(source, isExplicit, tagName) : result;
-  }
+  checkPattern: (source) => floatYaml11Tag.checkPattern(source) || floatCoreTag.checkPattern(source)
 });
 var realMapTag = defineMappingTag("tag:yaml.org,2002:map", {
   create: () => /* @__PURE__ */ new Map(),
@@ -845,16 +877,34 @@ var realMapTag = defineMappingTag("tag:yaml.org,2002:map", {
     return map;
   }
 });
+var MAX_SEQ_KEY_ITEMS = 20;
+var MAX_SEQ_KEY_LENGTH = 256;
 function normalizeKey(key) {
   if (Array.isArray(key)) {
-    const array = Array.prototype.slice.call(key);
-    for (let index = 0; index < array.length; index++) {
-      if (Array.isArray(array[index])) return null;
-      if (typeof array[index] === "object" && Object.prototype.toString.call(array[index]) === "[object Object]") array[index] = "[object Object]";
+    let result = "";
+    for (let index = 0; index < key.length; index++) {
+      if (index === MAX_SEQ_KEY_ITEMS || result.length === MAX_SEQ_KEY_LENGTH) return result + "...";
+      let item = key[index];
+      if (Array.isArray(item)) return null;
+      if (index > 0) result += ",";
+      const remaining = MAX_SEQ_KEY_LENGTH - result.length;
+      if (item === null || item === void 0) item = "";
+      else if (typeof item === "object") {
+        const cls = Object.prototype.toString.call(item);
+        if (cls === "[object Object]") item = "[object Object]";
+        else if (cls === "[object Uint8Array]") item = "[Binary]";
+      }
+      const part = String(item);
+      if (part.length > remaining) return result + part.slice(0, remaining) + "...";
+      result += part;
     }
-    return String(array);
+    return result;
   }
-  if (typeof key === "object" && Object.prototype.toString.call(key) === "[object Object]") return "[object Object]";
+  if (typeof key === "object" && key !== null) {
+    const cls = Object.prototype.toString.call(key);
+    if (cls === "[object Object]") return "[object Object]";
+    if (cls === "[object Uint8Array]") return null;
+  }
   return String(key);
 }
 var legacyMapTag = defineMappingTag("tag:yaml.org,2002:map", {
@@ -867,7 +917,7 @@ var legacyMapTag = defineMappingTag("tag:yaml.org,2002:map", {
   },
   addPair: (container, key, value) => {
     const normalizedKey = normalizeKey(key);
-    if (normalizedKey === null) return "nested arrays are not supported inside keys";
+    if (normalizedKey === null) return Array.isArray(key) ? "nested arrays are not supported inside keys" : "binary keys are not supported";
     if (normalizedKey === "__proto__") Object.defineProperty(container, normalizedKey, {
       value,
       enumerable: true,
@@ -1220,16 +1270,17 @@ function getBlockValue(input, start, end, indent, chomping, folded) {
     }
     const content = line.slice(textIndent);
     const first = content.charCodeAt(0);
-    if (folded) if (first === 32 || first === 9) {
-      atMoreIndented = true;
-      result += "\n".repeat(didReadContent ? 1 + emptyLines : emptyLines);
-    } else if (atMoreIndented) {
-      atMoreIndented = false;
-      result += "\n".repeat(emptyLines + 1);
-    } else if (emptyLines === 0) {
-      if (didReadContent) result += " ";
-    } else result += "\n".repeat(emptyLines);
-    else result += "\n".repeat(didReadContent ? 1 + emptyLines : emptyLines);
+    if (folded) {
+      if (first === 32 || first === 9) {
+        atMoreIndented = true;
+        result += "\n".repeat(didReadContent ? 1 + emptyLines : emptyLines);
+      } else if (atMoreIndented) {
+        atMoreIndented = false;
+        result += "\n".repeat(emptyLines + 1);
+      } else if (emptyLines === 0) {
+        if (didReadContent) result += " ";
+      } else result += "\n".repeat(emptyLines);
+    } else result += "\n".repeat(didReadContent ? 1 + emptyLines : emptyLines);
     result += content;
     didReadContent = true;
     emptyLines = 0;
@@ -1261,12 +1312,39 @@ var DEFAULT_TAG_HANDLERS = Object.assign(/* @__PURE__ */ Object.create(null), {
   "!": "!",
   "!!": "tag:yaml.org,2002:"
 });
+var TAG_SUFFIX_CHARS = "-#;/?:@&=+$_.~*'()";
+var TAG_URI_CHARS = TAG_SUFFIX_CHARS + "!,[]";
+function tagPercentDecode(source) {
+  let result = "";
+  let index = 0;
+  while (index < source.length) {
+    if (source.charCodeAt(index) !== 37) {
+      result += source[index++];
+      continue;
+    }
+    let ch = parseInt(source.slice(index + 1, index + 3), 16);
+    index += 3;
+    if (ch >= 192) {
+      let remaining = ch < 224 ? 1 : ch < 240 ? 2 : 3;
+      ch &= (1 << 6 - remaining) - 1;
+      while (remaining-- > 0) {
+        ch = ch << 6 | parseInt(source.slice(index + 1, index + 3), 16) & 63;
+        index += 3;
+      }
+    }
+    if (ch < 65536) result += String.fromCharCode(ch);
+    else {
+      ch -= 65536;
+      result += String.fromCharCode(55296 | ch >> 10, 56320 | ch & 1023);
+    }
+  }
+  return result;
+}
 function tagNameFull(rawTag, tagHandlers) {
-  if (rawTag.startsWith("!<") && rawTag.endsWith(">")) return decodeURIComponent(rawTag.slice(2, -1));
+  if (rawTag.startsWith("!<") && rawTag.endsWith(">")) return tagPercentDecode(rawTag.slice(2, -1));
   const handleEnd = rawTag.indexOf("!", 1);
   const handle = handleEnd === -1 ? "!" : rawTag.slice(0, handleEnd + 1);
-  const prefix = tagHandlers?.[handle] ?? DEFAULT_TAG_HANDLERS[handle] ?? handle;
-  return decodeURIComponent(prefix) + decodeURIComponent(rawTag.slice(handle.length));
+  return tagPercentDecode(tagHandlers?.[handle] ?? DEFAULT_TAG_HANDLERS[handle] ?? handle) + tagPercentDecode(rawTag.slice(handle.length));
 }
 var NO_RANGE$2 = -1;
 var MERGE_TAG_NAME = "tag:yaml.org,2002:merge";
@@ -1729,7 +1807,11 @@ function skipUntilLineEnd(state) {
   while (ch !== 0 && !isEol(ch)) ch = state.input.charCodeAt(++state.position);
 }
 function checkPrintable(state, start, end) {
-  if (PATTERN_NON_PRINTABLE.test(state.input.slice(start, end))) throwError(state, "the stream contains non-printable characters");
+  const match = PATTERN_NON_PRINTABLE.exec(state.input.slice(start, end));
+  if (match !== null) {
+    state.position = start + match.index + match[0].length - 1;
+    throwError(state, "the stream contains non-printable characters");
+  }
 }
 function readTagProperty(state, props, inFlow) {
   if (state.input.charCodeAt(state.position) !== 33) return false;
@@ -1756,12 +1838,14 @@ function readTagProperty(state, props, inFlow) {
     state.position++;
   } else {
     while (ch !== 0 && !isWsOrEol(ch) && !(inFlow && isFlowIndicator(ch))) {
-      if (ch === 33) if (!isNamed) {
-        tagHandle = state.input.slice(suffixStart - 1, state.position + 1);
-        if (!PATTERN_TAG_HANDLE.test(tagHandle)) throwError(state, "named tag handle cannot contain such characters");
-        isNamed = true;
-        suffixStart = state.position + 1;
-      } else throwError(state, "tag suffix cannot contain exclamation marks");
+      if (ch === 33) {
+        if (!isNamed) {
+          tagHandle = state.input.slice(suffixStart - 1, state.position + 1);
+          if (!PATTERN_TAG_HANDLE.test(tagHandle)) throwError(state, "named tag handle cannot contain such characters");
+          isNamed = true;
+          suffixStart = state.position + 1;
+        } else throwError(state, "tag suffix cannot contain exclamation marks");
+      }
       ch = state.input.charCodeAt(++state.position);
     }
     tagName = state.input.slice(suffixStart, state.position);
@@ -1840,15 +1924,23 @@ function readDoubleQuotedScalar(state, nodeIndent, props) {
     }
     if (ch === 92) {
       simple = false;
+      const escapeStart = state.position;
       const escaped = state.input.charCodeAt(++state.position);
       if (isEol(escaped)) readFlowScalarBreak(state, nodeIndent);
       else if (isSimpleEscape(escaped)) state.position++;
       else {
         let hexLength = escapedHexLen(escaped);
+        let codePoint = 0;
         if (hexLength === 0) throwError(state, "unknown escape sequence");
         while (hexLength-- > 0) {
           state.position++;
-          if (fromHexCode(state.input.charCodeAt(state.position)) < 0) throwError(state, "expected hexadecimal character");
+          const digit = fromHexCode(state.input.charCodeAt(state.position));
+          if (digit < 0) throwError(state, "expected hexadecimal character");
+          codePoint = codePoint * 16 + digit;
+        }
+        if (codePoint > 1114111) {
+          state.position = escapeStart;
+          throwError(state, "expected a valid Unicode code point");
         }
         state.position++;
       }
@@ -1914,7 +2006,7 @@ function readBlockScalar(state, parentIndent, props) {
         state.position = linePosition + column;
         throwError(state, "tab characters must not be used in indentation");
       }
-      if (column < maxLeadingIndent) {
+      if (column >= parentIndent && column < maxLeadingIndent) {
         state.position = linePosition + column;
         throwError(state, "bad indentation of a mapping entry");
       }
@@ -1945,7 +2037,7 @@ function readBlockScalar(state, parentIndent, props) {
 function canStartPlainScalar(state, nodeContext) {
   const ch = state.input.charCodeAt(state.position);
   const inFlow = nodeContext === CONTEXT_FLOW_IN;
-  if (ch === 0 || isWsOrEol(ch) || ch === 35 || ch === 38 || ch === 42 || ch === 33 || ch === 124 || ch === 62 || ch === 39 || ch === 34 || ch === 37 || ch === 64 || ch === 96 || inFlow && isFlowIndicator(ch)) return false;
+  if (ch === 0 || isWsOrEol(ch) || ch === 35 || ch === 38 || ch === 42 || ch === 33 || ch === 124 || ch === 62 || ch === 39 || ch === 34 || ch === 37 || ch === 64 || ch === 96 || isFlowIndicator(ch)) return false;
   if (ch === 63 || ch === 45) {
     const following = state.input.charCodeAt(state.position + 1);
     if (isWsOrEolOrEnd(following) || inFlow && isFlowIndicator(following)) return false;
@@ -2124,13 +2216,16 @@ function readBlockMapping(state, nodeIndent, flowIndent, props) {
           ch = state.input.charCodeAt(++state.position);
           if (!isWsOrEolOrEnd(ch)) throwError(state, "a whitespace character is expected after the key-value separator within a block mapping");
           if (!mappingOpened) {
-            restoreState(state, beforeKey);
-            addMappingEvent(state, beforeKey.position, props.anchorStart, props.anchorEnd, props.tagStart, props.tagEnd, COLLECTION_STYLE.BLOCK);
+            state.events.splice(beforeKey.eventsLength, 0, {
+              type: EVENT_ID.MAPPING,
+              start: beforeKey.position,
+              anchorStart: props.anchorStart,
+              anchorEnd: props.anchorEnd,
+              tagStart: props.tagStart,
+              tagEnd: props.tagEnd,
+              style: COLLECTION_STYLE.BLOCK
+            });
             mappingOpened = true;
-            parseNode(state, flowIndent, CONTEXT_FLOW_OUT, false, true);
-            ch = state.input.charCodeAt(state.position);
-            while (isWhiteSpace(ch)) ch = state.input.charCodeAt(++state.position);
-            state.position++;
           }
           detected = true;
           atExplicitKey = false;
@@ -2188,9 +2283,9 @@ function parseNode(state, parentIndent, nodeContext, allowToSeek, allowCompact, 
   }
   if (indentStatus === 1) while (true) {
     const ch = state.input.charCodeAt(state.position);
-    const propertyState = snapshotState(state);
-    if (atNewLine && indentStatus !== 1 && (ch === 33 || ch === 38)) break;
-    if (atNewLine && allowBlockStyles && (props.tagStart !== NO_RANGE$1 || props.anchorStart !== NO_RANGE$1) && (ch === 33 || ch === 38)) {
+    if (ch !== 33 && ch !== 38) break;
+    if (atNewLine && indentStatus !== 1) break;
+    if (atNewLine && allowBlockStyles && (props.tagStart !== NO_RANGE$1 || props.anchorStart !== NO_RANGE$1)) {
       const fallbackState = snapshotState(state);
       const flowIndent = parentIndent + 1;
       if (readBlockMapping(state, state.position - state.lineStart, flowIndent, props) && state.events[fallbackState.eventsLength]?.type === EVENT_ID.MAPPING) {
@@ -2200,6 +2295,7 @@ function parseNode(state, parentIndent, nodeContext, allowToSeek, allowCompact, 
       restoreState(state, fallbackState);
     }
     if (atNewLine && (ch === 33 && props.tagStart !== NO_RANGE$1 || ch === 38 && props.anchorStart !== NO_RANGE$1)) break;
+    const propertyState = snapshotState(state);
     if (!readTagProperty(state, props, nodeContext === CONTEXT_FLOW_IN) && !readAnchorProperty(state, props)) break;
     if (propertyStart === null) propertyStart = propertyState;
     if (skipSeparationSpace(state, true)) {
@@ -2214,19 +2310,20 @@ function parseNode(state, parentIndent, nodeContext, allowToSeek, allowCompact, 
   if (indentStatus === 1 || nodeContext === CONTEXT_BLOCK_OUT) {
     const flowIndent = nodeContext === CONTEXT_FLOW_IN || nodeContext === CONTEXT_FLOW_OUT ? parentIndent : parentIndent + 1;
     const blockIndent = state.position - state.lineStart;
-    if (indentStatus === 1) if (allowBlockCollections && (readBlockSequence(state, blockIndent, props) || readBlockMapping(state, blockIndent, flowIndent, props)) || readFlowCollection(state, flowIndent, props)) hasContent = true;
-    else {
-      const ch = state.input.charCodeAt(state.position);
-      if (propertyStart !== null && allowPropertyMapping && allowBlockStyles && !allowBlockCollections && ch !== 124 && ch !== 62) {
-        const fallbackState = snapshotState(state);
-        const propertyIndent = propertyStart.position - propertyStart.lineStart;
-        restoreState(state, propertyStart);
-        if (readBlockMapping(state, propertyIndent, flowIndent, emptyProperties()) && state.events[fallbackState.eventsLength]?.type === EVENT_ID.MAPPING) hasContent = true;
-        else restoreState(state, fallbackState);
+    if (indentStatus === 1) {
+      if (allowBlockCollections && (readBlockSequence(state, blockIndent, props) || readBlockMapping(state, blockIndent, flowIndent, props)) || readFlowCollection(state, flowIndent, props)) hasContent = true;
+      else {
+        const ch = state.input.charCodeAt(state.position);
+        if (propertyStart !== null && allowPropertyMapping && allowBlockStyles && !allowBlockCollections && ch !== 124 && ch !== 62) {
+          const fallbackState = snapshotState(state);
+          const propertyIndent = propertyStart.position - propertyStart.lineStart;
+          restoreState(state, propertyStart);
+          if (readBlockMapping(state, propertyIndent, flowIndent, emptyProperties()) && state.events[fallbackState.eventsLength]?.type === EVENT_ID.MAPPING) hasContent = true;
+          else restoreState(state, fallbackState);
+        }
+        if (!hasContent && (allowBlockScalars && readBlockScalar(state, flowIndent, props) || readSingleQuotedScalar(state, flowIndent, props) || readDoubleQuotedScalar(state, flowIndent, props) || readAlias(state, props) || readPlainScalar(state, flowIndent, nodeContext, props))) hasContent = true;
       }
-      if (!hasContent && (allowBlockScalars && readBlockScalar(state, flowIndent, props) || readSingleQuotedScalar(state, flowIndent, props) || readDoubleQuotedScalar(state, flowIndent, props) || readAlias(state, props) || readPlainScalar(state, flowIndent, nodeContext, props))) hasContent = true;
-    }
-    else if (indentStatus === 0) hasContent = allowBlockCollections && readBlockSequence(state, blockIndent, props);
+    } else if (indentStatus === 0) hasContent = allowBlockCollections && readBlockSequence(state, blockIndent, props);
   }
   allowBlockScalars = allowBlockScalars && !hasContent;
   if (!hasContent && (props.anchorStart !== NO_RANGE$1 || props.tagStart !== NO_RANGE$1 || allowBlockScalars)) {
@@ -2298,8 +2395,10 @@ function readDocument(state) {
   } else if (hasDirectives) throwError(state, "directives end mark is expected");
   const documentEventIndex = state.events.length;
   if (!explicitStart && state.position === state.lineStart && state.input.charCodeAt(state.position) === 46 && testDocumentSeparator(state)) {
+    const markerLine = state.line;
     state.position += 3;
     skipSeparationSpace(state, true);
+    if (state.line === markerLine && state.position < state.length) throwError(state, "end of the stream or a document separator is expected");
     return;
   }
   addDocumentEvent(state, explicitStart, false);
@@ -2381,6 +2480,7 @@ var DEFAULT_SCALAR_STYLE_RULES = {
   doubleQuoteWhitespaceOnly,
   applyForceQuotesOption,
   tryLongOrMultilineAsBlock,
+  forbidRootBlockScalarWithIndentIndicator,
   quoteInvalidPlain,
   fallbackToDoubleQuoted
 };
@@ -2432,6 +2532,11 @@ function tryLongOrMultilineAsBlock(layout) {
   }
   if (shouldFold) layout.style = SCALAR_STYLE.FOLDED_BLOCK;
   else if (multiline) layout.style = SCALAR_STYLE.LITERAL_BLOCK;
+}
+function forbidRootBlockScalarWithIndentIndicator(layout) {
+  if (layout.parent !== null) return;
+  if (layout.style !== SCALAR_STYLE.LITERAL_BLOCK && layout.style !== SCALAR_STYLE.FOLDED_BLOCK) return;
+  if (/^\n* /.test(layout.node.value)) layout.style = SCALAR_STYLE.DOUBLE_QUOTED;
 }
 function quoteInvalidPlain(layout) {
   if (layout.style === SCALAR_STYLE.PLAIN && !hasBit(layout.allowedStylesMask, SCALAR_STYLE.PLAIN)) layout.style = _preferredQuotedStyle(layout);
@@ -2649,7 +2754,6 @@ var Settings = class {
     const maxSize = Object.prototype.hasOwnProperty.call(options, "maxSize") ? options.maxSize : void 0;
     this.maxSize = maxSize === void 0 ? [Infinity, Infinity] : Array.isArray(maxSize) ? maxSize : [Infinity, Infinity];
     this.maxExpand = Math.max(0, deflt(options, "maxExpand", 1e3));
-    this.wrapDelimiterPairs = true;
   }
   /**
    * Check whether to test potentially dangerous input, and return
@@ -3030,7 +3134,9 @@ var estimatedWidth = (node) => {
   } else if (node.body) {
     width += estimatedWidth(node.body);
   } else if (node.type === "supsub") {
-    width += estimatedWidth(node.base);
+    if (node.base) {
+      width += estimatedWidth(node.base);
+    }
     if (node.sub) {
       width += 0.7 * estimatedWidth(node.sub);
     }
@@ -3945,9 +4051,11 @@ defineSymbol(math, op, "\u222B", "\\smallint");
 defineSymbol(text, inner, "\u2026", "\\textellipsis");
 defineSymbol(math, inner, "\u2026", "\\mathellipsis");
 defineSymbol(text, inner, "\u2026", "\\ldots", true);
+defineSymbol(math, inner, "\u2026", "\\dotso");
+defineSymbol(math, inner, "\u2026", "\\dotsc");
 defineSymbol(math, inner, "\u2026", "\\ldots", true);
 defineSymbol(math, inner, "\u22F0", "\\iddots", true);
-defineSymbol(math, inner, "\u22EF", "\\@cdots", true);
+defineSymbol(math, inner, "\u22EF", "\\cdots", true);
 defineSymbol(math, inner, "\u22F1", "\\ddots", true);
 defineSymbol(math, textord, "\u22EE", "\\varvdots");
 defineSymbol(text, textord, "\u22EE", "\\varvdots");
@@ -4312,6 +4420,7 @@ var isComma = (expression, i) => {
   const node = expression[i];
   const followingNode = expression[i + 1];
   return node.type === "atom" && node.text === "," && // Don't consolidate if there is a space after the comma.
+  // (In strict mode, the caller never consolidates a bare comma. TeX compatibility.)
   node.loc && followingNode.loc && node.loc.end === followingNode.loc.start;
 };
 var isRel = (item) => {
@@ -4346,7 +4455,7 @@ var buildExpression = function(expression, style, semisimple = false) {
     } else if (isNumberPunctuation(group) && lastGroup && lastGroup.type === "mn") {
       lastGroup.children.push(...group.children);
       continue;
-    } else if (lastGroup && lastGroup.type === "mn" && i < groupArray.length - 1 && groupArray[i + 1].type === "mn" && isComma(expression, i)) {
+    } else if (!style.strict && lastGroup && lastGroup.type === "mn" && i < groupArray.length - 1 && groupArray[i + 1].type === "mn" && isComma(expression, i)) {
       lastGroup.children.push(...group.children);
       continue;
     } else if (group.type === "mn" && isNumberPunctuation(lastGroup)) {
@@ -5198,9 +5307,52 @@ var phantom = (body, type) => {
     "body": ordGroup(body)
   };
 };
+var arrayNode = (body, numCols, arraycolsep) => {
+  return {
+    type: "array",
+    mode: "math",
+    body,
+    cols: new Array(numCols).fill({ type: "align", align: "c" }),
+    rowGaps: new Array(body.length - 1).fill(null),
+    hLinesBeforeRow: new Array(body.length + 1).fill().map(() => []),
+    envClasses: [],
+    scriptLevel: "text",
+    arraystretch: 1,
+    labels: new Array(body.length).fill(""),
+    arraycolsep
+  };
+};
+var overset = (baseBody, sup) => {
+  return {
+    type: "supsub",
+    mode: "math",
+    stack: true,
+    base: {
+      type: "op",
+      // The base of a TeX \overset
+      mode: "math",
+      limits: true,
+      alwaysHandleSupSub: true,
+      parentIsSupSub: true,
+      symbol: false,
+      suppressBaseShift: true,
+      body: baseBody
+    },
+    sup: {
+      type: "styling",
+      mode: "math",
+      scriptLevel: "text",
+      // Must set this explicitly.
+      body: [sup]
+      // Default level is "script".
+    },
+    sub: null
+  };
+};
 var bordermatrixParseTree = (matrix, delimiters2) => {
   const body = matrix.body;
-  body[0].shift();
+  const topLeft = body[0].shift();
+  const hasTopLeft = Boolean(topLeft && topLeft.body && topLeft.body.length > 0);
   const leftColumnBody = new Array(body.length - 1).fill().map(() => []);
   for (let i = 1; i < body.length; i++) {
     leftColumnBody[i - 1].push(body[i].shift());
@@ -5214,6 +5366,19 @@ var bordermatrixParseTree = (matrix, delimiters2) => {
   for (let j = 0; j < body[0].length; j++) {
     topRowBody[0].push(body[0][j]);
   }
+  const leftTopBody = new Array(body.length).fill().map(() => []);
+  if (hasTopLeft) {
+    leftTopBody[0].push(topLeft);
+    leftTopBody[0].push(phantom(topRowBody[0].slice(), "vphantom"));
+    for (let i = 1; i < body.length; i++) {
+      const label = leftColumnBody[i - 1][0];
+      leftTopBody[i].push(phantom(label ? label.body : [], "hphantom"));
+      leftTopBody[i].push(phantom([], "hphantom"));
+    }
+    if (topRowBody[0].length > 0) {
+      topRowBody[0][0] = ordGroup([topRowBody[0][0], phantom([topLeft], "vphantom")]);
+    }
+  }
   for (let i = 1; i < body.length; i++) {
     for (let j = 0; j < body[0].length; j++) {
       topRowBody[i].push(phantom(body[i][j].body, "hphantom"));
@@ -5222,40 +5387,8 @@ var bordermatrixParseTree = (matrix, delimiters2) => {
   for (let j = 0; j < body[0].length; j++) {
     body[0][j] = phantom(body[0][j].body, "hphantom");
   }
-  const leftColumn = {
-    type: "array",
-    mode: "math",
-    body: leftColumnBody,
-    cols: [{ type: "align", align: "c" }],
-    rowGaps: new Array(leftColumnBody.length - 1).fill(null),
-    hLinesBeforeRow: new Array(leftColumnBody.length + 1).fill().map(() => []),
-    envClasses: [],
-    scriptLevel: "text",
-    arraystretch: 1,
-    labels: new Array(leftColumnBody.length).fill(""),
-    arraycolsep: { "number": 0.04, unit: "em" }
-  };
-  const topRow = {
-    type: "array",
-    mode: "math",
-    body: topRowBody,
-    cols: new Array(topRowBody.length).fill({ type: "align", align: "c" }),
-    rowGaps: new Array(topRowBody.length - 1).fill(null),
-    hLinesBeforeRow: new Array(topRowBody.length + 1).fill().map(() => []),
-    envClasses: [],
-    scriptLevel: "text",
-    arraystretch: 1,
-    labels: new Array(topRowBody.length).fill(""),
-    arraycolsep: null
-  };
-  const topWrapper = {
-    type: "styling",
-    mode: "math",
-    scriptLevel: "text",
-    // Must set this explicitly.
-    body: [topRow]
-    // Default level is "script".
-  };
+  const leftColumn = arrayNode(leftColumnBody, 1, { "number": 0.04, unit: "em" });
+  const topRow = arrayNode(topRowBody, topRowBody.length, null);
   const container = {
     type: "leftright",
     mode: "math",
@@ -5264,30 +5397,14 @@ var bordermatrixParseTree = (matrix, delimiters2) => {
     right: delimiters2 ? delimiters2[1] : ")",
     rightColor: void 0
   };
-  const base = {
-    type: "op",
-    // The base of a TeX \overset
-    mode: "math",
-    limits: true,
-    alwaysHandleSupSub: true,
-    parentIsSupSub: true,
-    symbol: false,
-    suppressBaseShift: true,
-    body: [container]
-  };
-  const mover = {
-    type: "supsub",
-    // We're using the MathML equivalent
-    mode: "math",
-    // of TeX \overset.
-    stack: true,
-    base,
-    // That keeps the {pmatrix} aligned with
-    sup: topWrapper,
-    // the math centerline.
-    sub: null
-  };
-  return ordGroup([leftColumn, mover]);
+  const mover = overset([container], topRow);
+  if (!hasTopLeft) {
+    return ordGroup([leftColumn, mover]);
+  }
+  const leftTop = arrayNode(leftTopBody, 1, { "number": 0.04, unit: "em" });
+  const leftBase = ordGroup([leftColumn, phantom([container], "vphantom")]);
+  const leftMover = overset([leftBase], leftTop);
+  return ordGroup([leftMover, mover]);
 };
 var SourceLocation = class _SourceLocation {
   constructor(lexer, start, end) {
@@ -5569,54 +5686,6 @@ defineMacro("\\dots", function(context) {
   }
   return thedots;
 });
-var spaceAfterDots = {
-  // \rightdelim@ checks for the following:
-  ")": true,
-  "]": true,
-  "\\rbrack": true,
-  "\\}": true,
-  "\\rbrace": true,
-  "\\rangle": true,
-  "\\rceil": true,
-  "\\rfloor": true,
-  "\\rgroup": true,
-  "\\rmoustache": true,
-  "\\right": true,
-  "\\bigr": true,
-  "\\biggr": true,
-  "\\Bigr": true,
-  "\\Biggr": true,
-  // \extra@ also tests for the following:
-  $: true,
-  // \extrap@ checks for the following:
-  ";": true,
-  ".": true,
-  ",": true
-};
-defineMacro("\\dotso", function(context) {
-  const next = context.future().text;
-  if (next in spaceAfterDots) {
-    return "\\ldots\\,";
-  } else {
-    return "\\ldots";
-  }
-});
-defineMacro("\\dotsc", function(context) {
-  const next = context.future().text;
-  if (next in spaceAfterDots && next !== ",") {
-    return "\\ldots\\,";
-  } else {
-    return "\\ldots";
-  }
-});
-defineMacro("\\cdots", function(context) {
-  const next = context.future().text;
-  if (next in spaceAfterDots) {
-    return "\\@cdots\\,";
-  } else {
-    return "\\@cdots";
-  }
-});
 defineMacro("\\dotsb", "\\cdots");
 defineMacro("\\dotsm", "\\cdots");
 defineMacro("\\dotsi", "\\!\\cdots");
@@ -5677,7 +5746,7 @@ defineMacro("\\hspace", "\\@ifstar\\@hspacer\\@hspace");
 defineMacro("\\@hspace", "\\hskip #1\\relax");
 defineMacro("\\@hspacer", "\\rule{0pt}{0pt}\\hskip #1\\relax");
 defineMacro("\\colon", `\\mathpunct{\\char"3a}`);
-defineMacro("\\prescript", "\\pres@cript{_{#1}^{#2}}{}{#3}");
+defineMacro("\\prescript", "\\pres@cript{^{#1}_{#2}}{}{#3}");
 defineMacro("\\ordinarycolon", `\\char"3a`);
 defineMacro("\\vcentcolon", "\\mathrel{\\raisebox{0.035em}{\\ordinarycolon}}");
 defineMacro("\\coloneq", '\\mathrel{\\raisebox{0.035em}{\\ordinarycolon}\\char"2212}');
@@ -5751,7 +5820,7 @@ defineMacro("\\odv@numerator", "\\frac{\\mathrm{d}#1}{\\mathrm{d}#2}");
 defineMacro("\\odv@next", "\\frac{\\mathrm{d}}{\\mathrm{d}#2}#1");
 defineMacro("\\pdv", "\\@ifstar\\pdv@next\\pdv@numerator");
 var pdvHelper = (args) => {
-  const numerator = args[0][0].text;
+  const numerator = stringFromArg(args[0]);
   const denoms = stringFromArg(args[1]).split(",");
   const power = String(denoms.length);
   const numOp = power === "1" ? "\\partial" : `\\partial^${power}`;
@@ -9301,7 +9370,59 @@ var leftToRight = {
   "\u2983": "\u2984"
 };
 var leftDelimiterNames = new Set(Object.keys(leftToRight));
-new Set(Object.values(leftToRight));
+var rightDelimiterNames = new Set(Object.values(leftToRight));
+var delimiterEnd = (node) => {
+  if (!node) {
+    return null;
+  }
+  if (node.type === "atom" && (node.family === "open" || node.family === "close")) {
+    return {
+      text: node.text,
+      open: node.family === "open" && leftDelimiterNames.has(node.text),
+      close: node.family === "close"
+    };
+  }
+  if (node.type === "delimsizing" && node.mclass !== "mrel") {
+    return {
+      text: node.delim,
+      size: node.size,
+      open: node.mclass !== "mclose" && leftDelimiterNames.has(node.delim),
+      close: node.mclass !== "mopen" && rightDelimiterNames.has(node.delim)
+    };
+  }
+  return null;
+};
+function groupDelimiterPairs(body) {
+  if (body.length < 2) {
+    return body;
+  }
+  const grouped = [];
+  const openings = [];
+  for (const node of body) {
+    const symbol = node.type === "supsub" ? node.base : node;
+    const end = delimiterEnd(symbol);
+    const top = openings[openings.length - 1];
+    if (end && end.close && top && leftToRight[top.text] === end.text) {
+      openings.pop();
+      const delimiter = {
+        type: "delimiter",
+        mode: symbol.mode,
+        left: top.text,
+        leftSize: top.size,
+        body: grouped.splice(top.index + 1),
+        right: end.text,
+        rightSize: end.size
+      };
+      grouped[top.index] = node === symbol ? delimiter : Object.assign({}, node, { base: delimiter });
+      continue;
+    }
+    if (end && end.open && node === symbol) {
+      openings.push({ index: grouped.length, text: end.text, size: end.size });
+    }
+    grouped.push(node);
+  }
+  return grouped;
+}
 var delimiters = /* @__PURE__ */ new Set([
   "(",
   "\\lparen",
@@ -9401,12 +9522,21 @@ function checkDelimiter(delim, context) {
   }
 }
 var needExplicitStretch = /* @__PURE__ */ new Set(["/", "\\", "\\backslash", "\u2216", "\\vert", "|"]);
-var makeFenceMo = (delim, mode, form, isStretchy) => {
+var makeFenceMo = (delim, mode, form, isStretchy, size) => {
   const text2 = delim === "." ? "" : delim;
   const node = new MathNode("mo", [makeText(text2, mode)]);
   node.setAttribute("fence", "true");
   node.setAttribute("form", form);
-  node.setAttribute("stretchy", isStretchy ? "true" : "false");
+  if (size) {
+    if (needExplicitStretch.has(delim)) {
+      node.setAttribute("stretchy", "true");
+    }
+    node.setAttribute("symmetric", "true");
+    node.setAttribute("minsize", sizeToMaxHeight[size] + "em");
+    node.setAttribute("maxsize", sizeToMaxHeight[size] + "em");
+  } else {
+    node.setAttribute("stretchy", isStretchy ? "true" : "false");
+  }
   return node;
 };
 defineFunction({
@@ -9435,23 +9565,13 @@ defineFunction({
   },
   handler: (context, args) => {
     const delim = checkDelimiter(args[0], context);
-    const delimNode = {
+    return {
       type: "delimsizing",
       mode: context.parser.mode,
       size: delimiterSizes[context.funcName].size,
       mclass: delimiterSizes[context.funcName].mclass,
       delim: delim.text
     };
-    const nextToken = context.parser.fetch().text;
-    if (nextToken !== "^" && nextToken !== "_") {
-      return delimNode;
-    } else {
-      return {
-        type: "ordgroup",
-        mode: "math",
-        body: [delimNode, { type: "ordgroup", mode: "math", body: [] }]
-      };
-    }
   },
   mathmlBuilder: (group) => {
     const children = [];
@@ -9562,36 +9682,21 @@ defineFunction({
         text: funcName,
         loc: token.loc
       };
-    } else if (!parser.settings.wrapDelimiterPairs) {
-      return {
-        type: "atom",
-        mode: "math",
-        family: "open",
-        loc: token.loc,
-        text: funcName
-      };
     }
-    const rightDelim = leftToRight[funcName];
-    const body = parser.parseExpression(false, rightDelim, false);
-    const nextToken = parser.fetch().text;
-    if (nextToken !== rightDelim) {
-      throw new ParseError("Unmatched delimiter");
-    }
-    parser.consume();
     return {
-      type: "delimiter",
-      mode: parser.mode,
-      body,
-      left: funcName,
-      right: rightDelim
+      type: "atom",
+      mode: "math",
+      family: "open",
+      loc: token.loc,
+      text: funcName
     };
   },
   mathmlBuilder: (group, style) => {
     assertParsed(group);
     const inner2 = buildExpression(group.body, style);
-    const leftNode = makeFenceMo(group.left, group.mode, "prefix", false);
+    const leftNode = makeFenceMo(group.left, group.mode, "prefix", false, group.leftSize);
     inner2.unshift(leftNode);
-    const rightNode = makeFenceMo(group.right, group.mode, "postfix", false);
+    const rightNode = makeFenceMo(group.right, group.mode, "postfix", false, group.rightSize);
     if (group.body.length > 0) {
       const lastElement = group.body[group.body.length - 1];
       if (lastElement.type === "color" && !lastElement.isTextColor) {
@@ -9633,18 +9738,26 @@ defineFunction({
   }
 });
 var boxTags = ["\\boxed", "\\fcolorbox", "\\colorbox"];
+var buildLine = (group, style) => {
+  const body = buildGroup$1(group.body, style);
+  if (body.type === "mrow" && body.children.length === 0) {
+    return body;
+  }
+  const isOver = group.label === "\\overline";
+  const rule = new MathNode("mo", [new TextNode2(isOver ? "\u203E" : "_")]);
+  rule.setAttribute("stretchy", "true");
+  const line = new MathNode(isOver ? "mover" : "munder", [body, rule]);
+  line.setAttribute(isOver ? "accent" : "accentunder", "true");
+  line.classes.push(isOver ? "tml-overline" : "tml-underline");
+  return new MathNode("mrow", [line]);
+};
 var mathmlBuilder$7 = (group, style) => {
+  if (group.label === "\\overline" || group.label === "\\underline") {
+    return buildLine(group, style);
+  }
   const tag = boxTags.includes(group.label) ? "mrow" : "menclose";
   const node = new MathNode(tag, [buildGroup$1(group.body, style)]);
   switch (group.label) {
-    case "\\overline":
-      node.setAttribute("notation", "top");
-      node.classes.push("tml-overline");
-      break;
-    case "\\underline":
-      node.setAttribute("notation", "bottom");
-      node.classes.push("tml-underline");
-      break;
     case "\\cancel":
       node.setAttribute("notation", "updiagonalstrike");
       node.children.push(new MathNode("mrow", [], ["tml-cancel", "upstrike"]));
@@ -10179,10 +10292,10 @@ var offset = Object.freeze({
       return 0;
     },
     "bold": (ch) => {
-      return 119569;
+      return ch === "\u03D5" ? 119562 : 119569;
     },
     "italic": (ch) => {
-      return 119627;
+      return ch === "\u03D5" ? 119620 : 119627;
     },
     "bold-italic": (ch) => {
       return ch === "\u03D5" ? 119678 : 119685;
@@ -10204,16 +10317,16 @@ var offset = Object.freeze({
     },
     // Unicode has no code points for regular-weight san-serif Greek. Use bold.
     "sans-serif": (ch) => {
-      return 119743;
+      return ch === "\u03D5" ? 119736 : 119743;
     },
     "sans-serif-bold": (ch) => {
-      return 119743;
+      return ch === "\u03D5" ? 119736 : 119743;
     },
     "sans-serif-italic": (ch) => {
       return 0;
     },
     "sans-serif-bold-italic": (ch) => {
-      return 119801;
+      return ch === "\u03D5" ? 119794 : 119801;
     },
     "monospace": (ch) => {
       return 0;
@@ -10359,6 +10472,31 @@ var isLongVariableName = (group, font) => {
   }
   return true;
 };
+var isUnicodeBold = (node) => {
+  if (!(node.type === "mi" || node.type === "mn")) {
+    return false;
+  }
+  const text2 = node.toText();
+  if (!text2) {
+    return false;
+  }
+  const codePoint = text2.codePointAt(0);
+  return 119808 <= codePoint && codePoint <= 120831;
+};
+var applyBoldsymbol = (mathGroup) => {
+  if (isUnicodeBold(mathGroup)) {
+    return;
+  }
+  if (mathGroup.type === "mrow" && mathGroup.children.every(isUnicodeBold)) {
+    return;
+  }
+  mathGroup.style.fontWeight = "bold";
+  for (const child of mathGroup.children) {
+    if (isUnicodeBold(child)) {
+      child.style.fontWeight = "normal";
+    }
+  }
+};
 var mathmlBuilder$6 = (group, style) => {
   const font = group.font;
   const newStyle = style.withFont(font);
@@ -10366,49 +10504,29 @@ var mathmlBuilder$6 = (group, style) => {
   if (mathGroup.children.length === 0) {
     return mathGroup;
   }
-  if (font === "boldsymbol" && ["mo", "mpadded", "mrow"].includes(mathGroup.type)) {
-    mathGroup.style.fontWeight = "bold";
+  if (font === "boldsymbol") {
+    if (mathGroup.type) {
+      applyBoldsymbol(mathGroup);
+    } else {
+      mathGroup.children.forEach(applyBoldsymbol);
+    }
     return mathGroup;
   }
   if (isLongVariableName(group, font)) {
-    const mi2 = mathGroup.children[0].children[0].children ? mathGroup.children[0].children[0] : mathGroup.children[0];
-    delete mi2.attributes.mathvariant;
+    const mi = mathGroup.children[0].children[0].children ? mathGroup.children[0].children[0] : mathGroup.children[0];
+    delete mi.attributes.mathvariant;
     for (let i = 1; i < mathGroup.children.length; i++) {
-      mi2.children[0].text += mathGroup.children[i].children[0].children ? mathGroup.children[i].children[0].children[0].text : mathGroup.children[i].children[0].text;
+      mi.children[0].text += mathGroup.children[i].children[0].children ? mathGroup.children[i].children[0].children[0].text : mathGroup.children[i].children[0].text;
     }
     if (font === "mathit") {
-      mi2.children[0].text = mi2.children[0].text.split("").map((c) => variantChar(c, "italic")).join("");
-      return mi2;
+      mi.children[0].text = mi.children[0].text.split("").map((c) => variantChar(c, "italic")).join("");
+      return mi;
     }
-    const mpadded = new MathNode("mpadded", [mi2]);
+    const mpadded = new MathNode("mpadded", [mi]);
     mpadded.setAttribute("lspace", "0");
     return mpadded;
   }
-  let canConsolidate = mathGroup.children[0].type === "mo";
-  for (let i = 1; i < mathGroup.children.length; i++) {
-    if (mathGroup.children[i].type === "mo" && font === "boldsymbol") {
-      mathGroup.children[i].style.fontWeight = "bold";
-    }
-    if (mathGroup.children[i].type !== "mi") {
-      canConsolidate = false;
-    }
-    const localVariant = mathGroup.children[i].attributes && mathGroup.children[i].attributes.mathvariant || "";
-    if (localVariant !== "normal") {
-      canConsolidate = false;
-    }
-  }
-  if (!canConsolidate) {
-    return mathGroup;
-  }
-  const mi = mathGroup.children[0];
-  for (let i = 1; i < mathGroup.children.length; i++) {
-    mi.children.push(mathGroup.children[i].children[0]);
-  }
-  if (mi.attributes.mathvariant && mi.attributes.mathvariant === "normal") {
-    const bogus = new MathNode("mtext", new TextNode2("\u200B"));
-    return new MathNode("mrow", [bogus, mi]);
-  }
-  return mi;
+  return mathGroup;
 };
 var fontAliases = {
   "\\Bbb": "\\mathbb",
@@ -11516,7 +11634,19 @@ defineFunction({
 });
 var ordAtomTypes = ["textord", "mathord", "atom"];
 var noSuccessor = ["\\smallint"];
-var ordTypes = ["textord", "mathord", "ordgroup", "close", "leftright", "font"];
+var ordTypes = [
+  "textord",
+  "mathord",
+  "ordgroup",
+  "close",
+  "leftright",
+  "font",
+  "delimiter",
+  "supsub",
+  "genfrac",
+  "sqrt",
+  "accent"
+];
 var setSpacing = (node) => {
   node.attributes.lspace = "0.1667em";
   node.attributes.rspace = "0.1667em";
@@ -12503,6 +12633,9 @@ defineFunctionBuilders({
       needsLeadingSpace = group.base.needsLeadingSpace;
     }
     const children = group.stack && group.base.body.length === 1 ? [buildGroup$1(group.base.body[0], style)] : [buildGroup$1(group.base, style)];
+    if (group.base && group.base.type === "delimsizing") {
+      children[0] = new MathNode("mrow", [children[0], new MathNode("mrow")]);
+    }
     const childStyle = style.inSubOrSup();
     if (group.sub) {
       const sub = buildGroup$1(group.sub, childStyle);
@@ -12600,6 +12733,10 @@ var isArrow = (str) => {
 defineFunctionBuilders({
   type: "atom",
   mathmlBuilder(group, style) {
+    if (group.family === "inner") {
+      const tag = group.mode === "text" ? "mtext" : "mi";
+      return new MathNode(tag, [makeText(group.text, group.mode)]);
+    }
     const node = new MathNode("mo", [makeText(group.text, group.mode)]);
     if (group.family === "punct") {
       node.setAttribute("separator", "true");
@@ -12766,10 +12903,13 @@ defineFunctionBuilders({
       }
     }
     const text2 = makeText(ch, group.mode, style);
-    const variant = getVariant(group, style) || "normal";
+    let variant = getVariant(group, style) || "normal";
     let node;
     if (numberRegEx.test(group.text)) {
       const tag = group.mode === "text" ? "mtext" : "mn";
+      if (style.font === "boldsymbol" && variant === "bold-italic") {
+        variant = "bold";
+      }
       if (variant === "italic" || variant === "bold-italic") {
         return italicNumber(text2, variant, tag);
       } else {
@@ -13092,6 +13232,20 @@ var implicitCommands = {
   "\\nolimits": true
   // Parser.js
 };
+var isOneGroup = (tokens) => {
+  let depth = 0;
+  for (let i = 0; i < tokens.length - 1; i++) {
+    if (tokens[i].text === "{") {
+      ++depth;
+    } else if (tokens[i].text === "}") {
+      --depth;
+      if (depth === 0) {
+        return false;
+      }
+    }
+  }
+  return true;
+};
 var MacroExpander = class {
   constructor(input, settings, mode) {
     this.settings = settings;
@@ -13233,7 +13387,7 @@ var MacroExpander = class {
         }
       }
     } while (depth !== 0 || isDelimited);
-    if (start.text === "{" && tokens[tokens.length - 1].text === "}") {
+    if (start.text === "{" && tokens[tokens.length - 1].text === "}" && isOneGroup(tokens)) {
       tokens.pop();
       tokens.shift();
     }
@@ -13912,6 +14066,7 @@ var unicodeSymbols = {
 var binLeftCancellers = ["bin", "op", "open", "punct", "rel"];
 var sizeRegEx = /([-+]?) *(\d+(?:\.\d*)?|\.\d+) *([a-z]{2})/;
 var textRegEx = /^ *\\text/;
+var precomposedPrimes = ["\\dprime", "\\trprime", "\\qprime"];
 var Parser = class _Parser {
   constructor(input, settings, isPreamble = false) {
     this.mode = "math";
@@ -14041,7 +14196,8 @@ var Parser = class _Parser {
         continue;
       }
       body.push(atom);
-      this.prevAtomType = atom.type === "atom" ? atom.family : atom.type;
+      const node = atom.type === "supsub" && atom.base ? atom.base : atom;
+      this.prevAtomType = node.type === "atom" ? node.family : node.type;
     }
     if (this.mode === "text") {
       this.formLigatures(body);
@@ -14056,6 +14212,7 @@ var Parser = class _Parser {
    * then the expression is ambiguous.  This can be resolved by adding {}.
    */
   handleInfixNodes(body) {
+    const groupPairs = this.mode === "math";
     let overIndex = -1;
     let funcName;
     for (let i = 0; i < body.length; i++) {
@@ -14070,8 +14227,12 @@ var Parser = class _Parser {
     if (overIndex !== -1 && funcName) {
       let numerNode;
       let denomNode;
-      const numerBody = body.slice(0, overIndex);
-      const denomBody = body.slice(overIndex + 1);
+      let numerBody = body.slice(0, overIndex);
+      let denomBody = body.slice(overIndex + 1);
+      if (groupPairs) {
+        numerBody = groupDelimiterPairs(numerBody);
+        denomBody = groupDelimiterPairs(denomBody);
+      }
       if (numerBody.length === 1 && numerBody[0].type === "ordgroup") {
         numerNode = numerBody[0];
       } else {
@@ -14090,7 +14251,7 @@ var Parser = class _Parser {
       }
       return [node];
     } else {
-      return body;
+      return groupPairs ? groupDelimiterPairs(body) : body;
     }
   }
   /**
@@ -14104,7 +14265,7 @@ var Parser = class _Parser {
     let group;
     do {
       group = this.parseGroup(name);
-    } while (group.type && group.type === "internal");
+    } while (group && group.type === "internal");
     if (!group) {
       throw new ParseError("Expected group after '" + symbol + "'", symbolToken);
     }
@@ -14181,6 +14342,10 @@ var Parser = class _Parser {
         while (this.fetch().text === "'") {
           primes2.push(prime);
           this.consume();
+        }
+        const precomposed = precomposedPrimes[primes2.length - 2];
+        if (precomposed) {
+          primes2.splice(0, primes2.length, Object.assign({}, prime, { text: precomposed }));
         }
         if (this.fetch().text === "^") {
           primes2.push(this.handleSupSubscript("superscript"));
@@ -14704,22 +14869,9 @@ var parseTree = function(toParse, settings) {
   if (!(typeof toParse === "string" || toParse instanceof String)) {
     throw new TypeError("Temml can only parse string typed expression");
   }
-  let tree;
-  let parser;
-  try {
-    parser = new Parser(toParse, settings);
-    delete parser.gullet.macros.current["\\df@tag"];
-    tree = parser.parse();
-  } catch (error) {
-    if (error.toString() === "ParseError:  Unmatched delimiter") {
-      settings.wrapDelimiterPairs = false;
-      parser = new Parser(toParse, settings);
-      delete parser.gullet.macros.current["\\df@tag"];
-      tree = parser.parse();
-    } else {
-      throw error;
-    }
-  }
+  const parser = new Parser(toParse, settings);
+  delete parser.gullet.macros.current["\\df@tag"];
+  let tree = parser.parse();
   if (!(tree.length > 0 && tree[0].type && tree[0].type === "array" && tree[0].addEqnNum)) {
     if (parser.gullet.macros.get("\\df@tag")) {
       if (!settings.displayMode) {
@@ -14749,6 +14901,7 @@ var Style = class _Style {
     this.fontWeight = data.fontWeight || "";
     this.fontShape = data.fontShape || "";
     this.maxSize = data.maxSize;
+    this.strict = data.strict || false;
   }
   /**
    * Returns a new style object with the same properties as "this".  Properties
@@ -14763,7 +14916,8 @@ var Style = class _Style {
       fontSize: this.fontSize,
       fontWeight: this.fontWeight,
       fontShape: this.fontShape,
-      maxSize: this.maxSize
+      maxSize: this.maxSize,
+      strict: this.strict
     };
     for (const key in extension) {
       if (Object.prototype.hasOwnProperty.call(extension, key)) {
@@ -14846,7 +15000,7 @@ var Style = class _Style {
     return this.color;
   }
 };
-var version = "0.13.5";
+var version = "0.14.1";
 function postProcess(block) {
   const labelMap = {};
   let i = 0;
@@ -15172,7 +15326,8 @@ var renderToMathMLTree = function(expression, options) {
     const tree = parseTree(expression, settings);
     const style = new Style({
       level: settings.displayMode ? StyleLevel.DISPLAY : StyleLevel.TEXT,
-      maxSize: settings.maxSize
+      maxSize: settings.maxSize,
+      strict: settings.strict
     });
     return buildMathML(tree, expression, style, settings);
   } catch (error) {
@@ -15316,5 +15471,5 @@ export {
 /*! Bundled license information:
 
 js-yaml/dist/js-yaml.mjs:
-  (*! js-yaml 5.4.2 https://github.com/nodeca/js-yaml @license MIT *)
+  (*! js-yaml 5.6.1 https://github.com/nodeca/js-yaml @license MIT *)
 */

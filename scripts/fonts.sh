@@ -8,7 +8,7 @@ set -euo pipefail
 
 FIRA_TAG=4.202
 FIRAMATH_TAG=v0.3.4
-TEMML_TAG=v0.13.5 # equals the temml version in package.json
+TEMML_TAG=v0.14.1 # equals the temml version in package.json
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 FONTDIR=${FONTDIR:-$HOME/.local/share/fonts}
