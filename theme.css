@@ -3,17 +3,18 @@
 /* Temml's rules draw the MathML parts that Chromium leaves out */
 @import url("fonts/temml.css");
 
-/* One face per weight and style in use: a weight without a face falls back to its neighbor */
+/* Fira Sans and Fira Mono, renamed because their license reserves the name for unmodified files.
+   One face per weight and style in use: a weight without a face falls back to its neighbor */
 @font-face { font-family: "Fira Math"; src: url("fonts/FiraMath-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Fira Mono"; src: url("fonts/FiraMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Fira Mono"; src: url("fonts/FiraMono-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
-@font-face { font-family: "Fira Sans"; src: url("fonts/FiraSans-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Fira Sans"; src: url("fonts/FiraSans-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
-@font-face { font-family: "Fira Sans"; src: url("fonts/FiraSans-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
-@font-face { font-family: "Fira Sans"; src: url("fonts/FiraSans-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
-@font-face { font-family: "Fira Sans"; src: url("fonts/FiraSans-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: "Fira Sans"; src: url("fonts/FiraSans-MediumItalic.woff2") format("woff2"); font-weight: 500; font-style: italic; font-display: swap; }
-@font-face { font-family: "Fira Sans"; src: url("fonts/FiraSans-BoldItalic.woff2") format("woff2"); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "Econ-ARK Mono"; src: url("fonts/EconARKMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Econ-ARK Mono"; src: url("fonts/EconARKMono-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Econ-ARK Sans"; src: url("fonts/EconARKSans-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Econ-ARK Sans"; src: url("fonts/EconARKSans-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Econ-ARK Sans"; src: url("fonts/EconARKSans-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Econ-ARK Sans"; src: url("fonts/EconARKSans-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Econ-ARK Sans"; src: url("fonts/EconARKSans-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Econ-ARK Sans"; src: url("fonts/EconARKSans-MediumItalic.woff2") format("woff2"); font-weight: 500; font-style: italic; font-display: swap; }
+@font-face { font-family: "Econ-ARK Sans"; src: url("fonts/EconARKSans-BoldItalic.woff2") format("woff2"); font-weight: 700; font-style: italic; font-display: swap; }
 
 /* Scripts read each --ark-* color here as a literal hex, one to a line */
 :root {
@@ -46,9 +47,9 @@
   --ark-tint: #e8edf2;
   --ark-rule: #a4a2a9;
   --ark-ink: #000;
-  --ark-sans: "Fira Sans", "Helvetica Neue", Arial, sans-serif;
+  --ark-sans: "Econ-ARK Sans", "Helvetica Neue", Arial, sans-serif;
   --ark-serif: var(--ark-sans);
-  --ark-mono: "Fira Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+  --ark-mono: "Econ-ARK Mono", ui-monospace, "DejaVu Sans Mono", monospace;
   --ark-math: "Fira Math", math;
   --ark-fm-label: 0.95rem;
 

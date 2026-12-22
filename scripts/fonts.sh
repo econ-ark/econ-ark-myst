@@ -60,7 +60,18 @@ case "${1:-}" in
     fetch_faces "$scratch"
     out=$ROOT/fonts
     mkdir -p "$out"
-    for face in "${WEB_FACES[@]}"; do
+    rm -f "$out"/*.woff2
+    # Fira's license reserves its name for unmodified files
+    faces=("${WEB_FACES[@]/%/.ttf}")
+    "${py[@]}" -c 'import sys
+from fontTools.ttLib import TTFont
+for path in sys.argv[1:]:
+    f = TTFont(path)
+    for n in f["name"].names:
+        if n.nameID in (1, 3, 4, 6, 16):
+            n.string = n.toUnicode().replace("Fira ", "Econ-ARK ").replace("Fira", "EconARK")
+    f.save(path.replace("/Fira", "/EconARK"))' "${faces[@]/#/$scratch/}"
+    for face in "${WEB_FACES[@]/#Fira/EconARK}"; do
       "${py[@]}" -m fontTools.subset "$scratch/$face.ttf" --output-file="$out/$face.woff2" \
         --flavor=woff2 --unicodes="$SUBSET" --layout-features=kern,liga,onum,tnum
     done
