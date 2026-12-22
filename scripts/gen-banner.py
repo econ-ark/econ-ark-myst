@@ -4,41 +4,22 @@
 # ///
 """Build banner.svg and favicon.svg from the four curves of the official Econ-ARK logo.
 
-The logo is distributed as EPS (Econ-Ark_Logo_1536x768px.eps, Illustrator 16). Its curves are
-filled ribbons that taper to a point at each end, so two things have to survive the stretch into
-a banner: the geometry, and that taper. Scaling the ribbons non-uniformly would keep the taper
-but thin the flat right arm and fatten the steep left one, because the pen distorts with the
-slope. So this reads each ribbon, measures its centreline and its perpendicular half width at
-every x, stretches the centreline into the banner frame, and rebuilds the ribbon there with the
-half width scaled uniformly.
+The curves are filled ribbons that taper at both ends. A non-uniform scale would distort the width
+of a ribbon with its slope. This script stretches the centerline of each ribbon and rebuilds the
+ribbon around it, with its half width scaled uniformly.
 
-Run it from the repository root. A directory target writes both assets from one reading of the
-curves, which is the whole cost of a run, so this is the way to rebuild them. The dependencies are
-declared above, so uv resolves them and nothing has to name them at the call site:
+From the repository root:
 
     uv run --no-project scripts/gen-banner.py scripts/curves-crop.svg brand/
-
-The run is deterministic, so regenerating an unchanged input rewrites the same bytes.
-
-A file target writes the banner alone, and a third argument `favicon` the square tile alone:
-
-    uv run --no-project scripts/gen-banner.py scripts/curves-crop.svg brand/banner.svg
-    uv run --no-project scripts/gen-banner.py scripts/curves-crop.svg brand/favicon.svg favicon
-
-myst.yml points at the png, so the tile is rasterized at the 256 pixels it is drawn for:
-
     inkscape brand/favicon.svg --export-type=png --export-filename=brand/favicon.png
 
-Inkscape 1.2.2 writes the same bytes on every run. rsvg-convert and ImageMagick render the tile
-to identical pixels and pack the png differently, so a rebuild with either shows a diff in the
-container alone.
+A file target writes the banner alone, or the favicon alone with a third argument `favicon`.
+rsvg-convert renders the same pixels as inkscape and packs the png differently.
 
-Input: scripts/curves-crop.svg, tracked beside this file so the assets can be rebuilt from the
-repository alone. It came from the official EPS, which is not tracked here because it is a brand
-asset rather than a source this repository owns:
+scripts/curves-crop.svg came from the official EPS:
     gs -dEPSCrop -sDEVICE=pdfwrite -o color.pdf Econ-Ark_Logo_1536x768px.eps
     inkscape color.pdf --export-type=svg --export-plain-svg --export-filename=color.svg
-    (drop the wordmark, keep the four coloured paths)
+    (drop the wordmark, keep the four colored paths)
     inkscape curves.svg --export-type=svg --export-area-drawing --export-plain-svg \
         --export-filename=curves-crop.svg
 """
@@ -53,20 +34,20 @@ from svgelements import SVG, Path
 logging.basicConfig(format="%(message)s", level=logging.INFO)
 log = logging.getLogger(__name__)
 
-# Banner frame, and the content inset the current banner.svg already uses
+# The banner frame and the box of its curves
 WIDTH, HEIGHT = 1600, 445
 X0, X1, Y0, Y1 = 30.0, 1570.0, 26.0, 418.0
 # Pen width in banner units where the logo's own ribbon is at its widest
 PEN = 9.0
 
-# The artwork's own fills, which are CMYK, mapped to the sRGB the design guidelines name
+# The fills in the EPS, converted from CMYK, and the sRGB of the design guidelines
 BRAND = {
     "#f9a72b": "#fbaf3f",
     "#ed127c": "#ed2a7b",
     "#00adef": "#00adef",
     "#40b93c": "#38b449",
 }
-# Drawing order: the lowest curve first, so the higher ones are drawn over it where they cross
+# Drawing order, from the lowest curve, since the higher ones cross over it
 ORDER = ["#40b93c", "#00adef", "#ed127c", "#f9a72b"]
 
 
@@ -75,7 +56,7 @@ def sample(path, n):
 
 
 def profile(path, stations=240):
-    """Centreline and perpendicular half width of a ribbon, at evenly spaced x positions."""
+    """Centerline and perpendicular half width of a ribbon, at evenly spaced x positions."""
     pts = sample(path, 40000)
     lo, hi = pts[:, 0].min(), pts[:, 0].max()
     xs = np.linspace(lo, hi, stations)
@@ -113,7 +94,7 @@ def rdp(points, eps):
 
 
 def ribbon(mid, half, eps=0.25):
-    """Offset a centreline by a half width on both sides and close the loop."""
+    """Offset a centerline by a half width on both sides and close the loop."""
     tangent = np.gradient(mid, axis=0)
     tangent /= np.hypot(tangent[:, 0], tangent[:, 1])[:, None]
     normal = np.column_stack([-tangent[:, 1], tangent[:, 0]])
@@ -129,20 +110,16 @@ def path_data(points):
 
 
 def fit(shapes, x0, y0, x1, y1):
-    """Map every centreline from the artwork's bounding box onto the box (x0, y0) to (x1, y1).
-
-    Returns the mapped centrelines by colour and the x and y scales, which differ: the box
-    stretches the curves to its own proportions.
-    """
+    """Stretch the centerlines onto the box (x0, y0) to (x1, y1). Also returns both scales."""
     every = np.vstack([mid for mid, _ in shapes.values()])
     gx0, gx1 = every[:, 0].min(), every[:, 0].max()
     gy0, gy1 = every[:, 1].min(), every[:, 1].max()
     sx, sy = (x1 - x0) / (gx1 - gx0), (y1 - y0) / (gy1 - gy0)
     mids = {
-        colour: np.column_stack(
+        color: np.column_stack(
             [x0 + (mid[:, 0] - gx0) * sx, y0 + (mid[:, 1] - gy0) * sy]
         )
-        for colour, (mid, _) in shapes.items()
+        for color, (mid, _) in shapes.items()
     }
     return mids, sx, sy
 
@@ -162,19 +139,15 @@ def read(source):
     missing = set(ORDER) - set(curves)
     if missing:
         raise SystemExit(f"{source} is missing the curves for {sorted(missing)}")
-    return {colour: profile(curves[colour]) for colour in ORDER}
+    return {color: profile(curves[color]) for color in ORDER}
 
 
 def favicon(shapes, target, size=256, margin=26, pen=13):
-    """A square tile of the curves alone, drawn heavy enough to survive 16 pixels.
-
-    The curves fill the square, so their proportions change. The extra height spreads
-    their ends apart, which is what makes four lines still read as four at 32px.
-    """
+    """A square tile of the curves, with lines wide enough to tell apart at 16 pixels."""
     mids, _, _ = fit(shapes, margin, margin, size - margin, size - margin)
     drawn = [
-        f'    <path d="{path_data(rdp(mids[colour], 0.4))}" stroke="{BRAND[colour]}"/>'
-        for colour in ORDER
+        f'    <path d="{path_data(rdp(mids[color], 0.4))}" stroke="{BRAND[color]}"/>'
+        for color in ORDER
     ]
 
     svg = (
@@ -197,11 +170,11 @@ def banner(shapes, target):
     )
 
     drawn = []
-    for colour in ORDER:
-        _, half = shapes[colour]
-        d, n = ribbon(mids[colour], half * pen)
-        log.info("%s: %d stations as a %d point ribbon", colour, len(half), n)
-        drawn.append(f'      <path d="{d}" fill="{BRAND[colour]}"/>')
+    for color in ORDER:
+        _, half = shapes[color]
+        d, n = ribbon(mids[color], half * pen)
+        log.info("%s: %d stations as a %d point ribbon", color, len(half), n)
+        drawn.append(f'      <path d="{d}" fill="{BRAND[color]}"/>')
 
     note = (
         "  <!--\n"
@@ -230,8 +203,6 @@ def banner(shapes, target):
 
 
 if __name__ == "__main__":
-    # Sampling the curves is the whole cost and both assets need the same result, so it is read
-    # once here. A directory target writes the pair from that one read; a file writes just the one.
     shapes = read(sys.argv[1])
     target = sys.argv[2]
     if len(sys.argv) > 3 and sys.argv[3] == "favicon":

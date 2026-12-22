@@ -10,16 +10,12 @@ permissions:
   pages: write
   id-token: write
 
-# One deployment at a time, and let a run in progress finish rather than cancelling it midway
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -33,7 +29,6 @@ jobs:
           npm install -g mystmd@1.15.0
           npm install
 
-      # theme.css asks for faces that are not in the repository, so the deploy makes them
       - name: Build the webfonts
         run: |
           pip install --quiet fonttools brotli
@@ -41,9 +36,8 @@ jobs:
 
       - uses: actions/configure-pages@v6
 
-      # Three sites from one stylesheet: the landing page at the root, the paper under each theme.
-      # An asset href carries the sub-path it is served from, so each build sets its own BASE_URL.
-      # The book build copies the tree and swaps the template, as check-examples.sh does.
+      # The landing page at the root and the paper under each theme. MyST writes BASE_URL into every
+      # asset link, so each site needs its own build.
       - name: Build the three sites
         env:
           REPO: /${{ github.event.repository.name }}
@@ -63,7 +57,6 @@ jobs:
           (cd "$other" && BASE_URL=$REPO/book myst build --html)
           cp -r "$other/_build/html" pages/book
 
-          # book-theme is the only one carrying the landing-page block renderers
           (cd landing && BASE_URL=$REPO myst build --html)
           cp -r landing/_build/html/. pages/
 
@@ -77,5 +70,13 @@ jobs:
         with:
           path: pages
 
+  # A separate job, since deploy-pages rejects a rerun that uploads the artifact again
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5

@@ -20,8 +20,8 @@ Hovering a link makes Remix insert `<link>` elements next to it. They are absent
 built HTML and break `+` and `:nth-child` selectors until the page reloads. Use `~` or
 `:nth-of-type`, then hover the hero buttons and the step cards.
 
-`check_white_chrome` also misses classes that React adds later. Open the menu at phone width to
-check the drawer, and scroll a long page to check the active entry of the outline.
+React also adds classes after the page loads. Open the menu at phone width to check the drawer, and
+scroll a long page to check the active entry of the outline.
 
 ## Cards that are links
 
@@ -43,7 +43,7 @@ every kind the same class, so a rule on `.myst-proof-body` would also italicize 
 
 ## Admonition colors on the site
 
-`check_rule` reads admonition colors in the PDF alone. A kind with the wrong `--ark-admonition` in
+`check_color` reads admonition colors in the PDF alone. A kind with the wrong `--ark-admonition` in
 `theme.css` passes the suite. After an edit to those rules, compare each kind with the PDF.
 
 ## Rules missing from the examples
